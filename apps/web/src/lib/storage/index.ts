@@ -249,8 +249,7 @@ class LocalStorageDriver implements StorageDriver {
   }): Promise<{ uploadUrl: string }> {
     const expires = Math.floor(Date.now() / 1000) + params.expiresInSeconds
     const sig = this.generateSignature(params.key, expires, params.contentLength)
-    const base = process.env.BETTER_AUTH_URL || "http://localhost:3000"
-    const uploadUrl = `${base}/api/vault/files/local-storage?key=${encodeURIComponent(
+    const uploadUrl = `/api/vault/files/local-storage?key=${encodeURIComponent(
       params.key
     )}&exp=${expires}&len=${params.contentLength}&sig=${sig}`
 
@@ -264,8 +263,7 @@ class LocalStorageDriver implements StorageDriver {
     const expires = Math.floor(Date.now() / 1000) + params.expiresInSeconds
     // For download, contentLength is 0 or ignored in signature
     const sig = this.generateSignature(params.key, expires, 0)
-    const base = process.env.BETTER_AUTH_URL || "http://localhost:3000"
-    const downloadUrl = `${base}/api/vault/files/local-storage?key=${encodeURIComponent(
+    const downloadUrl = `/api/vault/files/local-storage?key=${encodeURIComponent(
       params.key
     )}&exp=${expires}&len=0&sig=${sig}`
 

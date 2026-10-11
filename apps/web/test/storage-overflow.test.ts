@@ -74,7 +74,7 @@ describe("Storage Driver & Overflow Backstop Tests", () => {
       expiresInSeconds: 300,
     })
 
-    const url = new URL(uploadUrl)
+    const url = new URL(uploadUrl, "http://localhost")
     const expires = parseInt(url.searchParams.get("exp") ?? "0", 10)
     const sig = url.searchParams.get("sig") ?? ""
 
