@@ -3,7 +3,11 @@ import { prisma } from "@cipher/db"
 import crypto from "node:crypto"
 
 export async function GET(req: Request) {
-  const cronSecret = process.env.CRON_SECRET
+  const cronSecret =
+    process.env.CRON_SECRET ||
+    (process.env.NODE_ENV !== "production"
+      ? "dev-cron-secret-for-testing-only"
+      : undefined)
   if (!cronSecret) {
     return Response.json(
       { error: "Cron secret is not configured on this server" },

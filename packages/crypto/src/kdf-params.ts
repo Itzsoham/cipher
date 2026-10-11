@@ -7,6 +7,8 @@
  */
 
 import {
+  EXPORT_KDF_CEILING,
+  EXPORT_KDF_FLOOR,
   KDF_CEILING,
   KDF_FLOOR,
   KDF_SALT_BYTES,
@@ -81,3 +83,58 @@ export function validateKdfParams(p: KdfParams): void {
     )
   }
 }
+
+/**
+ * Validates export header Argon2id settings against the export-specific
+ * floor and ceiling bounds. Throws `TypeError` on any violation.
+ */
+export function validateExportKdfParams(p: KdfParams): void {
+  if (p.algorithm !== "argon2id") {
+    throw new TypeError(
+      `Export KDF: unsupported algorithm "${p.algorithm}"; only "argon2id" is accepted.`,
+    )
+  }
+
+  if (!(p.salt instanceof Uint8Array) || p.salt.byteLength !== KDF_SALT_BYTES) {
+    throw new TypeError(
+      `Export KDF: salt must be exactly ${KDF_SALT_BYTES} bytes, got ${p.salt?.byteLength ?? "??"}.`,
+    )
+  }
+
+  // Memory cost
+  if (p.memoryCost < EXPORT_KDF_FLOOR.memoryCost) {
+    throw new TypeError(
+      `Export KDF: memoryCost ${p.memoryCost} KiB is below the floor of ${EXPORT_KDF_FLOOR.memoryCost} KiB (64 MiB).`,
+    )
+  }
+  if (p.memoryCost > EXPORT_KDF_CEILING.memoryCost) {
+    throw new TypeError(
+      `Export KDF: memoryCost ${p.memoryCost} KiB exceeds the ceiling of ${EXPORT_KDF_CEILING.memoryCost} KiB (256 MiB).`,
+    )
+  }
+
+  // Time cost (passes)
+  if (p.timeCost < EXPORT_KDF_FLOOR.timeCost) {
+    throw new TypeError(
+      `Export KDF: timeCost ${p.timeCost} is below the floor of ${EXPORT_KDF_FLOOR.timeCost}.`,
+    )
+  }
+  if (p.timeCost > EXPORT_KDF_CEILING.timeCost) {
+    throw new TypeError(
+      `Export KDF: timeCost ${p.timeCost} exceeds the ceiling of ${EXPORT_KDF_CEILING.timeCost}.`,
+    )
+  }
+
+  // Parallelism
+  if (p.parallelism < EXPORT_KDF_FLOOR.parallelism) {
+    throw new TypeError(
+      `Export KDF: parallelism ${p.parallelism} is below the floor of ${EXPORT_KDF_FLOOR.parallelism}.`,
+    )
+  }
+  if (p.parallelism > EXPORT_KDF_CEILING.parallelism) {
+    throw new TypeError(
+      `Export KDF: parallelism ${p.parallelism} exceeds the ceiling of ${EXPORT_KDF_CEILING.parallelism}.`,
+    )
+  }
+}
+

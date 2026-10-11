@@ -6,6 +6,8 @@ import { toast } from "sonner"
 import { useVault } from "@/hooks/use-vault"
 import { ChangePasswordModal } from "@/components/vault/change-password-modal"
 import { RegenerateRecoveryModal } from "@/components/vault/regenerate-recovery-modal"
+import { ExportModal } from "@/components/vault/export-modal"
+import { ImportModal } from "@/components/vault/import-modal"
 import { Button } from "@cipher/ui/components/button"
 import {
   Card,
@@ -15,7 +17,7 @@ import {
   CardTitle,
 } from "@cipher/ui/components/card"
 import { Alert, AlertDescription, AlertTitle } from "@cipher/ui/components/alert"
-import { Lock, ShieldAlert, Timer } from "lucide-react"
+import { Archive, Lock, ShieldAlert, Timer } from "lucide-react"
 
 export default function VaultSettingsPage() {
   const { status, autoLockMinutes, updateAutoLockMinutes } = useVault()
@@ -140,6 +142,25 @@ export default function VaultSettingsPage() {
             </Alert>
 
             <RegenerateRecoveryModal />
+          </CardContent>
+        </Card>
+
+        {/* Backup & Disaster Recovery (Phase 6) */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Archive className="h-5 w-5 text-primary" />
+              <CardTitle>Backup & Disaster Recovery</CardTitle>
+            </div>
+            <CardDescription>
+              Export a self-contained zero-knowledge backup of your entire vault, or restore from an existing backup archive.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-3">
+              <ExportModal />
+              <ImportModal />
+            </div>
           </CardContent>
         </Card>
       </div>

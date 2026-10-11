@@ -37,6 +37,18 @@ Account email, sessions, and for the vault: the type of each entry, when it was 
 - **Clipboard.** Copied secrets are cleared after 30 seconds only if the tab still has focus (a browser limit).
 - **Email.** Account password reset is only as strong as the email account that receives the link. It still cannot open the vault.
 
+## Backup & Archive Metadata Leakage (Phase 6)
+
+When exporting your vault to a `.cipher` archive:
+- **Encrypted Content:** All entry data (passwords, notes, filenames) and attached file contents are encrypted with AES-256-GCM under a dedicated key derived from your export passphrase via hardened Argon2id (256 MiB memory, 4 iterations).
+- **Metadata Disclosures:** Like all standard ZIP archives, the outer container is unencrypted. An attacker possessing the `.cipher` file can observe:
+  1. The exact count of attached file blobs.
+  2. The exact encrypted byte size of each attached file blob.
+  3. The approximate total entry count (derived from the encrypted manifest file size).
+  4. The creation timestamp of the archive.
+- **Mitigation:** The contents, filenames, credentials, and notes remain 100% confidential. Store `.cipher` files in secure locations and choose a high-entropy export passphrase (minimum 16 characters).
+
 ## Reporting
 
 This is a personal project. Report issues privately to the repository owner.
+

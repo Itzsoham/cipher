@@ -35,6 +35,7 @@ export default defineConfig({
       MAIL_TRANSPORT: "file",
       MAIL_DIR,
       SIGNUP_ALLOWLIST: E2E_ALLOWLIST.join(","),
+      CRON_SECRET: process.env.CRON_SECRET || "dev-cron-secret-for-testing-only",
     },
   },
 })

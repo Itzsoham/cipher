@@ -76,3 +76,47 @@ export const AAD_LABEL_ENTRY = "cipher-entry"
 /** Prefix used in the AAD for encrypting file blobs. */
 export const AAD_LABEL_FILE_BLOB = "cipher-file-blob"
 
+// ── Export and Disaster Recovery (Phase 6) ──────────────────────────────────
+
+/** Prefix used in the AAD for encrypting the export manifest. */
+export const AAD_LABEL_EXPORT_MANIFEST = "cipher-export-manifest"
+
+/** Prefix used in the AAD for encrypting export file blobs. */
+export const AAD_LABEL_EXPORT_BLOB = "cipher-export-blob"
+
+/** Current export container format version. */
+export const EXPORT_FORMAT_VERSION = 1
+
+/** Default Argon2id parameters for export key derivation (hardened for cold storage). */
+export const EXPORT_KDF_DEFAULTS = {
+  memoryCost: 256 * 1024, // 256 MiB in KiB
+  timeCost: 4,
+  parallelism: 1,
+} as const
+
+/** Floor bounds for export KDF parameters. */
+export const EXPORT_KDF_FLOOR = {
+  memoryCost: 64 * 1024, // 64 MiB in KiB
+  timeCost: 3,
+  parallelism: 1,
+} as const
+
+/** Ceiling bounds for export KDF parameters. */
+export const EXPORT_KDF_CEILING = {
+  memoryCost: 256 * 1024, // 256 MiB in KiB
+  timeCost: 10,
+  parallelism: 4,
+} as const
+
+/** Pre-parse maximum byte size for decrypted export manifest JSON (15 MB). */
+export const EXPORT_MANIFEST_MAX_BYTES = 15 * 1024 * 1024
+
+/** Maximum decrypted payload size for a single entry (64 KiB). */
+export const EXPORT_ENTRY_MAX_BYTES = 64 * 1024
+
+/** Maximum decrypted file blob size (25 MB). */
+export const EXPORT_BLOB_MAX_BYTES = 25 * 1024 * 1024
+
+/** Maximum number of entries allowed in a vault archive. */
+export const EXPORT_MAX_ENTRIES = 5000
+

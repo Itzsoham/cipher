@@ -24,10 +24,24 @@ export {
   AAD_LABEL_VK_WRAP,
   AAD_LABEL_ENTRY,
   AAD_LABEL_FILE_BLOB,
+  AAD_LABEL_EXPORT_MANIFEST,
+  AAD_LABEL_EXPORT_BLOB,
+  EXPORT_FORMAT_VERSION,
+  EXPORT_KDF_DEFAULTS,
+  EXPORT_KDF_FLOOR,
+  EXPORT_KDF_CEILING,
+  EXPORT_MANIFEST_MAX_BYTES,
+  EXPORT_ENTRY_MAX_BYTES,
+  EXPORT_BLOB_MAX_BYTES,
+  EXPORT_MAX_ENTRIES,
 } from "./constants"
 
 // ── KDF parameter validation ──────────────────────────────────────────────────
-export { type KdfParams, validateKdfParams } from "./kdf-params"
+export {
+  type KdfParams,
+  validateKdfParams,
+  validateExportKdfParams,
+} from "./kdf-params"
 
 // ── Padding ───────────────────────────────────────────────────────────────────
 export { paddedSize, pad, unpad } from "./padding"
@@ -40,6 +54,8 @@ export {
   vkWrapAad,
   entryAad,
   fileBlobAad,
+  exportManifestAad,
+  exportBlobAad,
 } from "./aad"
 
 // ── Vault Key lifecycle ───────────────────────────────────────────────────────
@@ -71,5 +87,14 @@ export {
   encryptFileBlob,
   decryptFileBlob,
 } from "./files"
+
+// ── Export and Disaster Recovery (Phase 6) ───────────────────────────────────
+export {
+  importExportKey,
+  encryptExportManifest,
+  decryptExportManifest,
+  encryptExportBlob,
+  decryptExportBlob,
+} from "./backup"
 
 

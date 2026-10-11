@@ -3,7 +3,7 @@ import path from "node:path"
 
 import { expect, test as base, type Page } from "@playwright/test"
 
-import { MAIL_DIR, PASSWORD } from "./constants"
+import { MAIL_DIR, MASTER_PASSWORD, PASSWORD } from "./constants"
 import { clearRateLimits } from "./db"
 
 export const test = base.extend<{ resetRateLimits: void }>({
@@ -77,3 +77,25 @@ export async function createVerifiedUser(page: Page, email: string) {
   await page.goto(await waitForMailLink(email, "Verify"))
   await expect(page).toHaveURL(/\/sign-in\?verified=1/, { timeout: 15_000 })
 }
+
+/** Completes initial master password and recovery key setup for an unlocked vault. */
+export async function setupVault(page: Page, masterPassword = MASTER_PASSWORD) {
+  await expect(page.getByText("Set Up Master Password")).toBeVisible()
+  await page.locator("#master-password").fill(masterPassword)
+  await page.locator("#confirm-password").fill(masterPassword)
+  await page.getByRole("button", { name: "Continue to Recovery Key" }).click()
+
+  await expect(page.getByText("Save Your Recovery Key")).toBeVisible({ timeout: 15_000 })
+  const recoveryKeyEl = page.locator("div.font-mono.select-all")
+  const recoveryKeyText = (await recoveryKeyEl.textContent())?.trim() ?? ""
+  const lastGroup = recoveryKeyText.split("-").pop()!
+
+  await page.locator("#confirm-recovery").fill(lastGroup)
+  await expect(
+    page.getByRole("button", { name: "Complete Vault Setup" })
+  ).toBeEnabled()
+  await page.getByRole("button", { name: "Complete Vault Setup" }).click()
+
+  await expect(page.locator('[data-testid="vault-unlocked-status"]')).toBeVisible({ timeout: 15_000 })
+}
+

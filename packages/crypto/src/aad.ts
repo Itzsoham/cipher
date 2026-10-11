@@ -19,9 +19,12 @@
 
 import {
   AAD_LABEL_ENTRY,
+  AAD_LABEL_EXPORT_BLOB,
+  AAD_LABEL_EXPORT_MANIFEST,
   AAD_LABEL_FILE_BLOB,
   AAD_LABEL_VK_WRAP,
   CRYPTO_VERSION,
+  EXPORT_FORMAT_VERSION,
 } from "./constants"
 
 const encoder = new TextEncoder()
@@ -109,4 +112,43 @@ export function fileBlobAad(fields: FileBlobAadFields): Uint8Array {
     ])
   )
 }
+
+// ── Export and Disaster Recovery AAD (Phase 6) ───────────────────────────────
+
+/**
+ * Builds portable AAD bytes for the encrypted export manifest.
+ *
+ * Array: `["cipher-export-manifest", exportFormatVersion]`
+ *
+ * Binds the format version but deliberately contains NO `userId` or account ID,
+ * allowing full disaster recovery across clean databases and accounts.
+ */
+export function exportManifestAad(
+  exportFormatVersion: number = EXPORT_FORMAT_VERSION
+): Uint8Array {
+  return encoder.encode(
+    JSON.stringify([AAD_LABEL_EXPORT_MANIFEST, exportFormatVersion])
+  )
+}
+
+/**
+ * Builds portable AAD bytes for an encrypted export file blob.
+ *
+ * Array: `["cipher-export-blob", exportFormatVersion, blobExportId]`
+ *
+ * Binds the manifest-assigned `blobExportId` (e.g. "blob_0001") to prevent
+ * blob swapping within the archive, but contains NO `userId` or `r2Key`.
+ */
+export function exportBlobAad(
+  blobExportId: string,
+  exportFormatVersion: number = EXPORT_FORMAT_VERSION
+): Uint8Array {
+  if (!blobExportId || typeof blobExportId !== "string") {
+    throw new TypeError("exportBlobAad: blobExportId must be a non-empty string.")
+  }
+  return encoder.encode(
+    JSON.stringify([AAD_LABEL_EXPORT_BLOB, exportFormatVersion, blobExportId])
+  )
+}
+
 

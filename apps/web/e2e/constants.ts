@@ -16,6 +16,8 @@ export const users = {
   vaultRecover: `vault-recover@${E2E_DOMAIN}`,
   vaultEntries: `vault-entries@${E2E_DOMAIN}`,
   vaultFiles: `vault-files@${E2E_DOMAIN}`,
+  backupUserA: `backup-a@${E2E_DOMAIN}`,
+  backupUserB: `backup-b@${E2E_DOMAIN}`,
 }
 
 export const E2E_ALLOWLIST = [
@@ -28,6 +30,8 @@ export const E2E_ALLOWLIST = [
   users.vaultRecover,
   users.vaultEntries,
   users.vaultFiles,
+  users.backupUserA,
+  users.backupUserB,
 ]
 
 export const PASSWORD = "correct-horse-battery-1"

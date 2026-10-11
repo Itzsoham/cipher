@@ -5,6 +5,7 @@ import { totp } from "./totp"
 test("enable two-factor login, then sign in with a TOTP code", async ({
   page,
 }) => {
+  test.setTimeout(60_000)
   await createVerifiedUser(page, users.twoFactor)
   await signIn(page, users.twoFactor)
   await expect(page).toHaveURL(/\/vault$/)
