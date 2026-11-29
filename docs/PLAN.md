@@ -214,9 +214,20 @@ Then the implementation, with Vitest tests:
 - Download through a presigned GET, then decrypt and save in the browser.
 - R2 CORS settings, the ownership check and HEAD check (M13), and the Vercel Cron cleanup of orphaned files.
 - A 25 MB cap, because v1 uses single-shot AES-GCM.
-
 ## Post-v1 roadmap (planned, not built in v1)
-- **Encrypted export and backup:** a `.cipher` export file that contains all entries and files, encrypted under a separate export password (Argon2id) so it can be restored without the server. It also covers the "Neon lost" and "both secrets lost" cases. Import restores into a fresh vault.
+
+**Deferred until a real need appears. Do not start these because the project looks finished.**
+
 - **Vault Key rotation:** generate a new VK, then re-encrypt every entry and R2 file in the browser in resumable batches (tracked by `vaultKeyVersion`, which the schema already has). Finally re-wrap under the master password and recovery key and increase `VaultConfig.vaultKeyVersion`. Triggered manually, or suggested after a recovery.
-- Chunked streaming encryption for files over 25 MB.
-- A verified Resend sending domain.
+- **Chunked streaming encryption** for files over 25 MB.
+- **A verified Resend sending domain.** `onboarding@resend.dev` only delivers to the Resend account owner.
+- **Vault TOTP entries** (distinct from the account 2FA login that already exists).
+
+### Originally on the post-v1 list, now built
+
+- ~~Encrypted export and backup~~ — shipped in **Phase 6** (`.cipher` archive, re-auth, verify-first import). See `docs/PHASE-6.md`.
+
+### Known deliberate omissions
+
+- **No account deletion flow.** Sign-up is allowlist-only and single-user by design. To delete your own account: remove the row via Prisma Studio, then delete the R2 prefix `u/<userId>/`. Procedure in `docs/RUNBOOK.md`.
+- **No deployment yet.** Operational steps are in `docs/RUNBOOK.md`.

@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cipher — Cold Ledger, all screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --paper: #f4f4f0; --surface: #eceae4; --well: #f8f8f5;
+  --ink: #101010; --ink-2: #55555a; --ink-3: #85858a;
+  --line: #101010; --hair: #c8c6bf;
+  --accent: #e61919; --accent-text: #c1121a;
+  --watermark: #e4e2dc;
+  --chrome: #0e0f12; --chrome-line: #23252b; --chrome-ink: #e9eaee; --chrome-dim: #8b8e98;
+}
+:root[data-theme="dark"] {
+  --paper: #101110; --surface: #171917; --well: #141513;
+  --ink: #e8e7e2; --ink-2: #a3a29c; --ink-3: #85847d;
+  --line: #e8e7e2; --hair: #2b2c2a;
+  --accent: #e61919; --accent-text: #ff5a5a;
+  --watermark: #191a18;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--chrome); color: var(--chrome-ink); font-family: "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input, select { font: inherit; }
+ul, dl, dd { margin: 0; padding: 0; list-style: none; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+.page { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100dvh; }
+.rail-nav { border-right: 1px solid var(--chrome-line); padding: 22px 0 40px; position: sticky; top: 0; align-self: start; max-height: 100dvh; overflow-y: auto; }
+.rail-nav .brand { padding: 0 20px 18px; }
+.rail-nav .brand b { display: block; font-size: 14px; letter-spacing: -.01em; }
+.rail-nav .brand span { font-family: "Geist Mono", monospace; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--chrome-dim); }
+.rail-nav .grp { padding: 16px 20px 7px; font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #5c5f68; }
+.rail-nav button.site { border-bottom: 1px solid var(--chrome-line); margin-bottom: 4px; }
+.rail-nav button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 20px; text-align: left; font-size: 13px; color: var(--chrome-dim); border-left: 2px solid transparent; transition: color .15s, background-color .15s, border-color .15s; }
+.rail-nav button:hover { color: #dcdde2; background: #17181d; }
+.rail-nav button[aria-current="true"] { color: var(--chrome-ink); border-left-color: #e9eaee; background: #17181d; }
+.rail-nav button i { font-style: normal; font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: .1em; color: #5c5f68; }
+.theme { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 28px; border-bottom: 1px solid var(--chrome-line); background: var(--chrome); }
+.theme h1 { margin: 0; font-size: 13px; font-weight: 500; letter-spacing: -.01em; }
+.theme h1 span { font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #5c5f68; margin-left: 10px; }
+.theme .sw { display: flex; border: 1px solid var(--chrome-line); border-radius: 8px; overflow: hidden; }
+.theme .sw button { padding: 7px 13px; font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--chrome-dim); transition: background-color .15s, color .15s; }
+.theme .sw button[aria-pressed="true"] { background: #e9eaee; color: #0e0f12; }
+.stage { padding: 26px 28px 72px; min-width: 0; }
+.frame { border: 1px solid var(--chrome-line); border-radius: 10px; overflow: hidden; background: #0a0b0e; }
+.sheet-note { margin: 0 0 20px; max-width: 70ch; font-size: 13.5px; line-height: 1.6; color: var(--chrome-dim); }
+.screen[hidden] { display: none; }
+
+/* ═══ the design system ════════════════════════════════════ */
+.app {
+  position: relative; background: var(--paper); color: var(--ink);
+  font-family: "Archivo", system-ui, sans-serif; letter-spacing: -.005em; overflow: hidden;
+}
+.app .mono { font-family: "Geist Mono", ui-monospace, monospace; }
+
+/* vault shell */
+.bar { display: grid; grid-template-columns: 216px minmax(0,1fr) auto; align-items: stretch; border-bottom: 2px solid var(--line); }
+.bar .mark { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-right: 1px solid var(--hair); }
+.bar .mark b { font-weight: 900; letter-spacing: -.035em; font-size: 17px; text-transform: uppercase; }
+.bar .mark span { font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: .2em; color: var(--ink-3); }
+.bar .state { display: flex; align-items: center; gap: 12px; padding: 13px 16px; font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+.bar .state .dot { width: 7px; height: 7px; background: var(--ink); flex: none; }
+.bar .state b { font-weight: 700; }
+.bar .state .warn { color: var(--accent-text); }
+.bar .btn { padding: 0 18px; border-left: 2px solid var(--line); font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; transition: background-color .15s, color .15s; }
+.bar .btn:hover { background: var(--ink); color: var(--paper); }
+.columns { display: grid; grid-template-columns: 216px minmax(0, 336px) minmax(0, 1fr); }
+.rail { border-right: 1px solid var(--hair); padding: 18px 0; }
+.rail .k { padding: 14px 16px 6px; font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: .2em; color: var(--ink-3); text-transform: uppercase; }
+.rail button { display: flex; width: 100%; justify-content: space-between; gap: 10px; padding: 7px 16px; font-family: "Geist Mono", monospace; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; border-left: 2px solid transparent; transition: background-color .15s; white-space: nowrap; }
+.rail button:hover { background: var(--surface); }
+.rail button[aria-pressed="true"] { border-left-color: var(--accent); background: var(--surface); }
+.rail button i { font-style: normal; color: var(--ink-3); }
+.rail .meta { margin-top: 16px; padding: 16px 16px 0; border-top: 1px solid var(--hair); font-family: "Geist Mono", monospace; font-size: 9.5px; line-height: 1.95; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; }
+.ledger { border-right: 1px solid var(--hair); min-width: 0; }
+.ledger-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px; }
+.ledger-head h3 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.ledger-head span { font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: .16em; color: var(--ink-3); }
+.search { display: flex; align-items: center; gap: 8px; padding: 0 16px 11px; border-bottom: 1px solid var(--hair); }
+.search input { flex: 1; min-width: 0; border: 0; border-bottom: 1px solid var(--ink-3); background: transparent; padding: 4px 0; font-family: "Geist Mono", monospace; font-size: 11px; letter-spacing: .04em; color: var(--ink); }
+.search input::placeholder { color: var(--ink-3); }
+.search input:focus { outline: none; border-bottom-color: var(--ink); }
+.row { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 11px 16px; text-align: left; border-bottom: 1px solid var(--hair); transition: background-color .15s; }
+.row:hover { background: var(--surface); }
+.row[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.row[aria-current="true"] .num, .row[aria-current="true"] .sub { color: var(--ink-3); }
+.num { font-family: "Geist Mono", monospace; font-size: 9.5px; color: var(--ink-3); }
+.row b { display: block; font-size: 13px; font-weight: 700; letter-spacing: -.012em; }
+.sub { display: block; font-family: "Geist Mono", monospace; font-size: 9.5px; letter-spacing: .05em; color: var(--ink-3); margin-top: 2px; }
+.kind { font-family: "Geist Mono", monospace; font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; }
+.kind[data-t="file"] { color: var(--accent-text); }
+.empty { padding: 24px 16px; font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .1em; color: var(--ink-3); text-transform: uppercase; }
+.detail { position: relative; padding: 26px 28px 30px; }
+.detail::before { content: attr(data-n); position: absolute; top: -6px; right: 18px; font-weight: 900; font-size: 96px; letter-spacing: -.06em; line-height: 1; color: var(--watermark); pointer-events: none; }
+.detail > * { position: relative; }
+.stamp { font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3); }
+.detail h4 { margin: 6px 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -.035em; text-transform: uppercase; line-height: .95; }
+dl.fields { margin: 22px 0 0; border-top: 2px solid var(--line); }
+dl.fields > div { display: grid; grid-template-columns: 132px minmax(0,1fr); border-bottom: 1px solid var(--hair); }
+dl.fields dt { padding: 12px 0; font-family: "Geist Mono", monospace; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+dl.fields dd { padding: 12px 0; display: flex; align-items: center; gap: 10px; font-family: "Geist Mono", monospace; font-size: 12.5px; word-break: break-all; }
+.note { margin: 22px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink-2); max-width: 58ch; white-space: pre-wrap; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 18px; }
+.tags span { padding: 3px 9px; border: 1px solid var(--hair); font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.foot { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 26px; padding-top: 12px; border-top: 1px solid var(--hair); font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+
+/* auth shell */
+.auth { display: grid; grid-template-columns: minmax(0,1fr) 372px; }
+.auth .form { padding: 32px 36px 34px; border-right: 1px solid var(--hair); }
+.auth .form .field, .auth .form .btn-solid, .auth .form .btn-line, .auth .form .check, .auth .form .notice, .auth .form .progress, .auth .form .keybox { max-width: 460px; }
+.auth .form .btn-pair { max-width: 460px; }
+.auth .side { padding: 32px 26px; background: var(--surface); }
+.auth h3 { margin: 0 0 6px; font-size: 24px; font-weight: 800; letter-spacing: -.035em; text-transform: uppercase; }
+.auth .lede { margin: 0 0 26px; max-width: 52ch; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.auth .side .stamp { margin-bottom: 12px; }
+.auth .side dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--hair); font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.auth .side dl > div span:first-child { color: var(--ink-3); }
+.auth .side dl > div span:last-child { text-align: right; }
+.auth .side .foot { margin-top: 20px; border-top: 1px solid var(--hair); }
+.alt { margin: 20px 0 0; font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.alt a { color: inherit; border-bottom: 1px solid var(--hair); text-decoration: none; }
+.alt a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* forms */
+.field { margin-bottom: 18px; }
+.field > label { display: block; margin-bottom: 7px; font-family: "Geist Mono", monospace; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+.field input, .field select, .field textarea {
+  width: 100%; border: 1px solid var(--ink); background: var(--well); color: var(--ink);
+  padding: 11px 12px; font-family: "Geist Mono", monospace; font-size: 12.5px; letter-spacing: .02em;
+}
+.field input::placeholder { color: var(--ink-3); }
+.field input:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
+.field .help { margin: 7px 0 0; font-family: "Geist Mono", monospace; font-size: 9.5px; letter-spacing: .06em; color: var(--ink-3); }
+.field .help.warn { color: var(--accent-text); }
+.field .err { margin: 7px 0 0; font-family: "Geist Mono", monospace; font-size: 9.5px; letter-spacing: .06em; color: var(--accent-text); }
+.btn-solid { width: 100%; padding: 13px 18px; background: var(--ink); color: var(--paper); font-family: "Geist Mono", monospace; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; transition: background-color .15s, color .15s; }
+.btn-solid:hover { background: var(--accent); }
+.btn-solid:disabled { background: var(--surface); color: var(--ink-3); cursor: not-allowed; border: 1px solid var(--hair); }
+.btn-line { width: 100%; padding: 12px 18px; border: 1px solid var(--ink); font-family: "Geist Mono", monospace; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; transition: background-color .15s, color .15s; }
+.btn-line:hover { background: var(--ink); color: var(--paper); }
+.btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.meter { display: flex; gap: 4px; margin: 10px 0 0; }
+.meter i { flex: 1; height: 3px; background: var(--hair); }
+.meter i[data-on="1"] { background: var(--ink); }
+.meter i[data-on="2"] { background: var(--accent-text); }
+.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-family: "Geist Mono", monospace; font-size: 10px; line-height: 1.6; letter-spacing: .04em; color: var(--ink-2); }
+.check .box { width: 15px; height: 15px; border: 1px solid var(--ink); flex: none; margin-top: 1px; display: grid; place-items: center; font-size: 10px; }
+.check .box[data-on="1"] { background: var(--ink); color: var(--paper); }
+.notice { border: 1px solid var(--hair); border-left: 2px solid var(--accent); padding: 13px 15px; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+.notice b { display: block; margin-bottom: 5px; font-family: "Geist Mono", monospace; font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink); }
+.keybox { border: 1px solid var(--ink); padding: 20px; font-family: "Geist Mono", monospace; font-size: 15px; line-height: 1.9; letter-spacing: .08em; word-break: break-all; text-align: center; }
+.six { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 14px; }
+.six .cell { border: 1px solid var(--hair); padding: 10px 4px; text-align: center; font-family: "Geist Mono", monospace; font-size: 13px; letter-spacing: .06em; }
+.progress { display: flex; gap: 4px; margin-bottom: 22px; }
+.progress i { flex: 1; height: 3px; background: var(--hair); }
+.progress i[data-on="1"] { background: var(--ink); }
+
+/* dialog over a dimmed field */
+.field-bg { padding: 26px; display: grid; place-items: center; min-height: 440px; background: var(--surface); }
+.dialog { width: min(560px, 100%); background: var(--paper); border: 1px solid var(--ink); }
+.dialog .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 2px solid var(--line); }
+.dialog .head b { font-size: 12px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.dialog .body { padding: 20px 18px; }
+.dialog .foot { margin: 0; padding: 14px 18px; border-top: 1px solid var(--hair); display: flex; gap: 10px; justify-content: flex-end; }
+.dialog .foot button { padding: 10px 16px; font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; border: 1px solid var(--ink); transition: background-color .15s, color .15s; }
+.dialog .foot .primary { background: var(--ink); color: var(--paper); }
+.dialog .foot .primary:hover { background: var(--accent); border-color: var(--accent); }
+.dialog .foot .ghost:hover { background: var(--ink); color: var(--paper); }
+.typepick { display: flex; gap: 8px; margin-bottom: 18px; }
+.typepick button { flex: 1; padding: 10px; border: 1px solid var(--hair); font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.typepick button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+
+/* settings rows */
+.rows { border-top: 2px solid var(--line); }
+.rows > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.rows .t { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.rows .s { margin: 4px 0 0; font-family: "Geist Mono", monospace; font-size: 9.5px; letter-spacing: .06em; color: var(--ink-3); }
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--hair); font-family: "Geist Mono", monospace; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.pill i { width: 6px; height: 6px; background: var(--accent); }
+.pill[data-on="1"] i { background: var(--accent-text); }
+.toast { position: absolute; left: 50%; bottom: 20px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; padding: 11px 15px; background: var(--ink); color: var(--paper); font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; transition: opacity .18s, transform .18s; }
+.toast[data-on="1"] { opacity: 1; transform: translate(-50%, 0); }
+.toast .meter { margin: 0; width: 60px; height: 2px; display: block; background: var(--accent); }
+.veil { position: absolute; inset: 0; display: none; place-items: center; z-index: 5; background: var(--paper); }
+.app[data-locked="1"] .veil { display: grid; }
+.app[data-locked="1"] .vault-body { filter: blur(7px) saturate(.35); pointer-events: none; user-select: none; }
+.veil-inner { border: 2px solid var(--line); padding: 30px 34px; max-width: 420px; }
+.veil-inner h5 { margin: 0 0 6px; font-size: 22px; font-weight: 900; letter-spacing: -.03em; text-transform: uppercase; }
+.veil-inner p { margin: 0 0 18px; font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .1em; line-height: 1.8; color: var(--ink-2); text-transform: uppercase; }
+.unlock { width: 100%; padding: 12px 20px; background: var(--ink); color: var(--paper); font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; transition: background-color .15s; }
+.unlock:hover { background: var(--accent); }
+
+@media (max-width: 1100px) {
+  .page { grid-template-columns: minmax(0,1fr); }
+  .rail-nav { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--chrome-line); display: flex; flex-wrap: wrap; padding: 16px 0 10px; }
+  .rail-nav .brand, .rail-nav .grp { display: none; }
+  .rail-nav button { width: auto; border-left: 0; border-bottom: 2px solid transparent; padding: 8px 14px; }
+  .rail-nav button[aria-current="true"] { border-left-color: transparent; border-bottom-color: #e9eaee; }
+  .auth { grid-template-columns: minmax(0,1fr); }
+  .auth .form { border-right: 0; border-bottom: 1px solid var(--hair); }
+  .bar { grid-template-columns: minmax(0,1fr); }
+  .bar .mark { border-right: 0; }
+  .bar .btn { border-left: 0; border-top: 1px solid var(--hair); padding: 12px 0; text-align: center; }
+  .columns { grid-template-columns: minmax(0,1fr); }
+  .rail { border-right: 0; border-bottom: 1px solid var(--hair); display: flex; gap: 4px; overflow-x: auto; padding: 12px; align-items: center; }
+  .rail .k, .rail .meta { display: none; }
+  .rail button { width: auto; border-left: 0; border-bottom: 2px solid transparent; }
+  .rail button[aria-pressed="true"] { border-left-color: transparent; border-bottom-color: var(--accent); }
+  .ledger { border-right: 0; border-bottom: 1px solid var(--hair); }
+  .stage { padding: 20px 16px 56px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <nav class="rail-nav">
+    <div class="brand"><b>Cipher</b><span>Cold Ledger</span></div>
+    <div class="grp">Account</div>
+    <button data-screen="sign-in">Sign in</button>
+    <button data-screen="sign-up">Sign up</button>
+    <button data-screen="verify">Verify email</button>
+    <button data-screen="forgot">Forgot password</button>
+    <button data-screen="reset">Reset password</button>
+    <button data-screen="two-factor">Two-factor</button>
+    <div class="grp">Vault</div>
+    <button data-screen="setup">Set up vault <i>01</i></button>
+    <button data-screen="recovery-key">Recovery key <i>02</i></button>
+    <button data-screen="vault" aria-current="true">Entries <i>03</i></button>
+    <button data-screen="entry-new">New entry <i>04</i></button>
+    <button data-screen="locked">Locked <i>05</i></button>
+    <button data-screen="recover">Recover vault <i>06</i></button>
+    <div class="grp">Settings</div>
+    <button data-screen="backup">Backup &amp; restore</button>
+    <button data-screen="security">Account security</button>
+  </nav>
+
+  <main>
+    <header class="theme">
+      <h1>Cold Ledger <span>every screen · one system</span></h1>
+      <div class="sw">
+        <button data-theme-set="light" aria-pressed="true">Light</button>
+        <button data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
+    </header>
+
+    <div class="stage">
+
+      <section class="screen" data-view="sign-in">
+        <p class="sheet-note">Sign-in is the only screen where the server sees a password. It is styled like a gate, not a form: the ledger on the right states exactly what the session is about to do.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+            <div class="state"><b>Public entry point</b><span>Argon2id · AES-256-GCM</span><span class="warn">Rate limited</span></div>
+            <span class="btn">Help</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <h3>Sign in</h3>
+              <p class="lede">This is your account password. It is not your master password and it can never open the vault.</p>
+              <div class="field">
+                <label for="si-email">Email</label>
+                <input id="si-email" value="soham@itzsoham.dev" />
+              </div>
+              <div class="field">
+                <label for="si-pass">Account password</label>
+                <input id="si-pass" type="password" value="correct-horse-battery-1" />
+                <p class="help">Minimum 12 characters. Reset by email — the vault is untouched by a reset.</p>
+              </div>
+              <div class="field">
+                <label for="si-code">Two-factor code <span style="color:var(--ink-3)">· only if enabled</span></label>
+                <input id="si-code" placeholder="000000" />
+              </div>
+              <button class="btn-solid">Sign in</button>
+              <p class="alt">Forgot it? <a>Reset by email</a> · No account yet? <a>Sign up</a></p>
+            </div>
+            <aside class="side">
+              <div class="stamp">Session record</div>
+              <dl>
+                <div><span>Transport</span><span>TLS · hsts</span></div>
+                <div><span>Rate limit</span><span>5 / 60 s</span></div>
+                <div><span>Email verified</span><span>Required</span></div>
+                <div><span>Vault state</span><span>Unknown until unlock</span></div>
+                <div><span>Key exchange</span><span>None. The key never moves.</span></div>
+              </dl>
+              <div class="foot"><span>CSP nonce per request</span><span>frame-ancestors none</span></div>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="sign-up" hidden>
+        <p class="sheet-note">Sign-up is refused by the server unless the address is in the allowlist. The refusal is deliberately indistinguishable from a successful sign-up.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+            <div class="state"><b>Allowlist enforced</b><span>SIGNUP_ALLOWLIST</span></div>
+            <span class="btn">Help</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <h3>Create account</h3>
+              <p class="lede">Your email must be on the allowlist. Nothing about your vault is created until you set a master password on the next screen.</p>
+              <div class="field">
+                <label for="su-name">Name</label>
+                <input id="su-name" value="Soham" />
+              </div>
+              <div class="field">
+                <label for="su-email">Email</label>
+                <input id="su-email" value="soham@itzsoham.dev" />
+              </div>
+              <div class="field">
+                <label for="su-p1">Account password</label>
+                <input id="su-p1" type="password" value="correct-horse-battery-1" />
+                <div class="meter"><i data-on="1"></i><i data-on="1"></i><i data-on="1"></i><i></i></div>
+                <p class="help">Strong · zxcvbn score 3 of 4</p>
+              </div>
+              <div class="field">
+                <label for="su-p2">Confirm account password</label>
+                <input id="su-p2" type="password" value="correct-horse-battery-1" />
+                <p class="err">Mismatch</p>
+              </div>
+              <button class="btn-solid">Create account</button>
+              <p class="alt">Already registered? <a>Sign in</a></p>
+            </div>
+            <aside class="side">
+              <div class="stamp">Before you continue</div>
+              <dl>
+                <div><span>Account password</span><span>Resettable by email</span></div>
+                <div><span>Master password</span><span>Not resettable at all</span></div>
+                <div><span>They must differ</span><span>Enforced at setup</span></div>
+                <div><span>Mail transport</span><span>Resend</span></div>
+              </dl>
+              <div class="foot"><span>Argon2id is never used here</span><span>The vault key stays in the browser</span></div>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="verify" hidden>
+        <p class="sheet-note">Verification is a waiting state, so it is drawn as a state and not a form.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+            <div class="state"><span class="dot"></span><b>Awaiting verification</b></div>
+            <span class="btn">Sign out</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <div class="progress"><i data-on="1"></i><i></i><i></i></div>
+              <h3>Verify your email</h3>
+              <p class="lede">A verification link is on its way to <b>soham@itzsoham.dev</b>. The account exists but cannot sign in until the link is opened.</p>
+              <div class="notice"><b>Nothing is lost if it expires</b>Request another link. Three per five minutes, then the limiter takes over.</div>
+              <button class="btn-line" style="margin-top:18px">Resend verification link</button>
+              <p class="alt">Wrong address? <a>Change email</a></p>
+            </div>
+            <aside class="side">
+              <div class="stamp">Delivery</div>
+              <dl>
+                <div><span>Transport</span><span>Resend</span></div>
+                <div><span>Sender</span><span>onboarding@resend.dev</span></div>
+                <div><span>Expires</span><span>60 minutes</span></div>
+                <div><span>Delivered</span><span>Pending</span></div>
+              </dl>
+              <div class="foot"><span>Single use</span><span>Revocable</span></div>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="forgot" hidden>
+        <p class="sheet-note">The reset path deliberately says nothing about whether the account exists.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+            <div class="state"><b>Account recovery</b><span class="warn">3 / 300 s</span></div>
+            <span class="btn">Back to sign in</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <h3>Reset your password</h3>
+              <p class="lede">Enter your email and we will send a reset link. This changes the account password only — your vault stays sealed exactly as it is.</p>
+              <div class="field">
+                <label for="fp-email">Email</label>
+                <input id="fp-email" value="soham@itzsoham.dev" />
+              </div>
+              <button class="btn-solid">Send reset link</button>
+              <p class="alt">Remembered it? <a>Sign in</a></p>
+            </div>
+            <aside class="side">
+              <div class="stamp">What this does not do</div>
+              <dl>
+                <div><span>Master password</span><span>Untouched</span></div>
+                <div><span>Vault entries</span><span>Untouched</span></div>
+                <div><span>Recovery key</span><span>Still required</span></div>
+                <div><span>Sessions</span><span>Revoked on reset</span></div>
+              </dl>
+              <div class="foot"><span>Lost the master password instead?</span><span>Use the recovery key</span></div>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="reset" hidden>
+        <p class="sheet-note">The one screen that destroys a secret on success.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+            <div class="state"><b>Single use token</b><span>Expires in 04:59</span></div>
+            <span class="btn">Cancel</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <h3>Set a new password</h3>
+              <p class="lede">Every active session is signed out when this succeeds.</p>
+              <div class="field">
+                <label for="rp-p1">New account password</label>
+                <input id="rp-p1" type="password" value="another-long-password-2" />
+                <div class="meter"><i data-on="1"></i><i data-on="1"></i><i data-on="1"></i><i></i></div>
+                <p class="help">Strong · zxcvbn score 3 of 4</p>
+              </div>
+              <div class="field">
+                <label for="rp-p2">Confirm new password</label>
+                <input id="rp-p2" type="password" value="another-long-password-2" />
+                <p class="help warn">Must differ from your master password.</p>
+              </div>
+              <button class="btn-solid">Update password</button>
+              <p class="alt">This does not change your master password or your vault.</p>
+            </div>
+            <aside class="side">
+              <div class="stamp">Effect of this action</div>
+              <dl>
+                <div><span>Sessions</span><span>All revoked</span></div>
+                <div><span>Vault key</span><span>Unchanged</span></div>
+                <div><span>Two-factor</span><span>Stays on</span></div>
+                <div><span>Entries</span><span>Unchanged</span></div>
+              </dl>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="two-factor" hidden>
+        <p class="sheet-note">Six digits, one field, no distractions. Account 2FA is separate from the TOTP entries inside the vault.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+            <div class="state"><span class="dot"></span><b>Password accepted</b><span>Second factor required</span></div>
+            <span class="btn">Sign out</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <div class="progress"><i data-on="1"></i><i data-on="1"></i><i data-on="1"></i></div>
+              <h3>Enter your code</h3>
+              <p class="lede">Open your authenticator for <b>soham@itzsoham.dev</b>.</p>
+              <div class="field">
+                <label for="tf-code">Six digit code</label>
+                <input id="tf-code" value="418 902" style="font-size:18px;letter-spacing:.32em" />
+              </div>
+              <div class="check"><span class="box" data-on="1">✓</span><span>Trust this device for 30 days</span></div>
+              <button class="btn-solid" style="margin-top:20px">Verify</button>
+              <p class="alt">Lost your authenticator? <a>Use a recovery code</a></p>
+            </div>
+            <aside class="side">
+              <div class="stamp">Attempts</div>
+              <dl>
+                <div><span>Remaining</span><span>5 of 5</span></div>
+                <div><span>Window</span><span>60 seconds</span></div>
+                <div><span>Server sees</span><span>The code, briefly</span></div>
+              </dl>
+              <div class="foot"><span>Vault stays locked</span><span>2FA is not vault 2FA</span></div>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="setup" hidden>
+        <p class="sheet-note">Step one of two. The screen states plainly that this password cannot be emailed, reset or recovered, because it cannot be verified by a server that never sees it.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Setup</span></div>
+            <div class="state"><b>Step 1 of 2</b><span>Argon2id · m 65536 · t 3 · p 1</span></div>
+            <span class="btn">Sign out</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <div class="progress"><i data-on="1"></i><i></i></div>
+              <h3>Set up master password</h3>
+              <p class="lede">This unlocks the vault in this browser. It never leaves the device and there is no reset link for it.</p>
+              <div class="field">
+                <label for="su-m1">Create master password</label>
+                <input id="su-m1" type="password" value="master-horse-battery-99!" />
+                <div class="meter"><i data-on="1"></i><i data-on="1"></i><i data-on="1"></i><i></i></div>
+                <p class="help">Strong · zxcvbn score 3 of 4</p>
+              </div>
+              <div class="field">
+                <label for="su-m2">Confirm master password</label>
+                <input id="su-m2" type="password" value="master-horse-battery-99!" />
+                <p class="help warn">Must differ from your account password.</p>
+              </div>
+              <div class="check"><span class="box"></span><span>I understand that losing this password and the recovery key means losing the vault.</span></div>
+              <button class="btn-solid" style="margin-top:20px">Continue to recovery key</button>
+            </div>
+            <aside class="side">
+              <div class="stamp">What happens next</div>
+              <dl>
+                <div><span>Argon2id</span><span>m 65536 KiB · t 3 · p 1</span></div>
+                <div><span>Derived</span><span>Wraps the vault key</span></div>
+                <div><span>Vault key</span><span>256 bit · random</span></div>
+                <div><span>Wrong password</span><span>Decryption fails, nothing to reset</span></div>
+              </dl>
+              <div class="foot"><span>Runs in a worker</span><span>Floor and ceiling enforced</span></div>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="recovery-key" hidden>
+        <p class="sheet-note">The one screen that shows a secret exactly once. It refuses to continue until the last group is typed back, and it stays redacted the moment you leave.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Setup</span></div>
+            <div class="state"><b>Step 2 of 2</b><span>Shown once</span></div>
+            <span class="btn">Sign out</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <div class="progress"><i data-on="1"></i><i data-on="1"></i></div>
+              <h3>Save your recovery key</h3>
+              <p class="lede">Write it on paper and store it away from this device. It is the only way back in if you forget the master password.</p>
+              <div class="keybox" data-key>••••-••••-••••-••••-••••-••••-••••-••••</div>
+              <div class="btn-pair" style="margin-top:14px">
+                <button class="btn-line" data-role="reveal-key">Reveal key</button>
+                <button class="btn-line">Download .txt</button>
+              </div>
+              <div class="field" style="margin-top:20px">
+                <label for="rk-confirm">Type the last group to confirm you saved it</label>
+                <input id="rk-confirm" value="9K4M" />
+              </div>
+              <div class="notice"><b>Never store this next to the device</b>A copy in the same place as the vault protects nothing. Two locations: one at home, one elsewhere.</div>
+              <button class="btn-solid" style="margin-top:20px">Complete vault setup</button>
+            </div>
+            <aside class="side">
+              <div class="stamp">After setup</div>
+              <dl>
+                <div><span>Recovery key</span><span>Never stored in plain text</span></div>
+                <div><span>Regenerated</span><span>On every recovery</span></div>
+                <div><span>Derivation</span><span>HKDF-SHA256</span></div>
+                <div><span>Entries</span><span>Never re-encrypted</span></div>
+              </dl>
+              <div class="foot"><span>Only the wrap is re-made</span></div>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="vault" hidden>
+        <p class="sheet-note">The working vault. Filter, search, select a record, copy a value, lock the vault. Type does the work: heavy grotesk for what you read, monospace for what the machine holds.</p>
+        <div class="frame"><div class="app" data-locked="0" id="vault-app"></div></div>
+      </section>
+
+      <section class="screen" data-view="entry-new" hidden>
+        <p class="sheet-note">The entry dialog sits on a dimmed vault rather than a new page, so you never lose your place.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+            <div class="state"><span class="dot"></span><b>Vault unlocked</b><span>Auto-lock 04:12</span></div>
+            <span class="btn">Lock vault</span>
+          </div>
+          <div class="field-bg">
+            <div class="dialog">
+              <div class="head"><b>New vault entry</b><span class="stamp">Encrypted on save</span></div>
+              <div class="body">
+                <div class="typepick">
+                  <button aria-pressed="true">Password</button>
+                  <button>Secure note</button>
+                  <button>File</button>
+                </div>
+                <div class="field"><label for="ne-title">Title</label><input id="ne-title" value="GitHub Production" /></div>
+                <div class="field"><label for="ne-url">URL</label><input id="ne-url" value="https://github.com/login" /><p class="help">Must begin with http:// or https://</p></div>
+                <div class="field"><label for="ne-user">Username</label><input id="ne-user" value="octocat@github.com" /></div>
+                <div class="field">
+                  <label for="ne-pass">Password</label>
+                  <input id="ne-pass" type="password" value="SuperSecretKey#999" />
+                  <p class="help">Generated with getRandomValues, rejection sampled.</p>
+                </div>
+                <div class="field"><label for="ne-notes">Notes</label><input id="ne-notes" value="Secondary organization credentials" /></div>
+                <div class="check"><span class="box"></span><span>Attach a file — encrypted in this browser before upload</span></div>
+              </div>
+              <div class="foot"><button class="ghost">Cancel</button><button class="primary">Create entry</button></div>
+            </div>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="locked" hidden>
+        <p class="sheet-note">Locking is the security event the whole design is built around, so it gets a full screen state rather than a toast.</p>
+        <div class="frame"><div class="app" data-locked="1" id="locked-app"></div></div>
+      </section>
+
+      <section class="screen" data-view="recover" hidden>
+        <p class="sheet-note">Recovery with the recovery key re-wraps the vault key. Entries are not re-encrypted and nothing is uploaded.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Recovery</span></div>
+            <div class="state"><b>Master password forgotten</b><span>Vault intact</span></div>
+            <span class="btn">Cancel</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <div class="progress"><i data-on="1"></i><i data-on="1"></i><i></i></div>
+              <h3>Recover with your recovery key</h3>
+              <p class="lede">Enter the key you saved at setup. You will set a new master password afterwards and a new recovery key will be issued.</p>
+              <div class="field"><label for="rv-key">Recovery key</label><input id="rv-key" value="XXXX-XXXX-XXXX-XXXX" /><p class="help">Eight groups of four, base32.</p></div>
+              <div class="field"><label for="rv-new">New master password</label><input id="rv-new" type="password" value="brand-new-master-secret-77!" /><p class="help">Must differ from your account password.</p></div>
+              <div class="field"><label for="rv-confirm">Confirm new master password</label><input id="rv-confirm" type="password" value="brand-new-master-secret-77!" /></div>
+              <div class="notice"><b>The old recovery key stops working</b>Recovery always issues a fresh one. The previous key is destroyed server side in the same request.</div>
+              <button class="btn-solid" style="margin-top:20px">Recover vault</button>
+            </div>
+            <aside class="side">
+              <div class="stamp">What recovery changes</div>
+              <dl>
+                <div><span>Master wrap</span><span>Re-made</span></div>
+                <div><span>Recovery wrap</span><span>Re-made</span></div>
+                <div><span>Entries</span><span>Untouched</span></div>
+                <div><span>Files in R2</span><span>Untouched</span></div>
+              </dl>
+              <div class="foot"><span>HKDF-SHA256</span><span>AES-256-GCM</span></div>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="backup" hidden>
+        <p class="sheet-note">Export and import are the only disaster recovery path, because ciphertexts are bound to this account id and cannot be moved by copying rows.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+            <div class="state"><span class="dot"></span><b>Vault unlocked</b><span>Settings · backup</span></div>
+            <span class="btn">Back to vault</span>
+          </div>
+          <div class="auth">
+            <div class="form">
+              <div class="progress"><i data-on="1"></i><i data-on="1"></i><i data-on="1"></i></div>
+              <h3>Export the vault</h3>
+              <p class="lede">Re-encrypts every entry and file under a separate export passphrase. The server is never trusted with the plain archive.</p>
+              <div class="field"><label for="ex-master">Master password <span style="color:var(--ink-3)">· re-authentication</span></label><input id="ex-master" type="password" value="master-horse-battery-99!" /></div>
+              <div class="field">
+                <label for="ex-pass">Export passphrase</label>
+                <input id="ex-pass" type="password" value="correct-horse-battery-staple" />
+                <div class="meter"><i data-on="1"></i><i data-on="1"></i><i data-on="1"></i><i data-on="1"></i></div>
+                <p class="help">Very strong · at least 16 characters · zxcvbn 4 of 4</p>
+              </div>
+              <div class="field"><label for="ex-confirm">Confirm export passphrase</label><input id="ex-confirm" type="password" value="correct-horse-battery-staple" /></div>
+              <button class="btn-solid">Export .cipher archive</button>
+              <div class="rows" style="margin-top:26px">
+                <div>
+                  <div><div class="t">Restore from a backup</div><p class="s">Two-phase import: verify everything, then write. No half-restored state.</p></div>
+                  <button class="btn-line" style="width:auto;padding:10px 16px">Choose file…</button>
+                </div>
+                <div>
+                  <div><div class="t">Automatic backups</div><p class="s">Not built. Nothing leaves this browser without you asking.</p></div>
+                  <span class="pill"><i></i>Manual only</span>
+                </div>
+              </div>
+            </div>
+            <aside class="side">
+              <div class="stamp">Archive</div>
+              <dl>
+                <div><span>Format</span><span>.cipher · uncompressed zip</span></div>
+                <div><span>KDF</span><span>Argon2id m 262144 · t 4</span></div>
+                <div><span>Contains</span><span>Entries + file blobs</span></div>
+                <div><span>Bound to account</span><span>No. Portable by design.</span></div>
+                <div><span>Restore target</span><span>Any empty vault</span></div>
+              </dl>
+              <div class="foot"><span>Verify before write</span><span>Abort on any failure</span></div>
+            </aside>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" data-view="security" hidden>
+        <p class="sheet-note">Account security, kept visually separate from vault security so the two passwords never get confused.</p>
+        <div class="frame"><div class="app">
+          <div class="bar">
+            <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+            <div class="state"><span class="dot"></span><b>Account security</b></div>
+            <span class="btn">Lock vault</span>
+          </div>
+          <div style="padding:28px 30px 34px">
+            <h3 style="margin:0 0 4px;font-size:24px;font-weight:800;letter-spacing:-.035em;text-transform:uppercase">Security</h3>
+            <p class="note" style="margin:0 0 22px">Account login is handled by Better Auth. Your vault is handled by your master password and recovery key. Neither can reset the other.</p>
+            <div class="rows">
+              <div>
+                <div><div class="t">Two-factor login</div><p class="s">TOTP on your authenticator. Recommended, and unrelated to vault TOTP entries.</p></div>
+                <span class="pill" data-on="1"><i></i>On · sign-in asks for a code</span>
+              </div>
+              <div>
+                <div><div class="t">Account password</div><p class="s">Last changed 14 days ago. Reset by email.</p></div>
+                <button class="btn-line" style="width:auto;padding:10px 16px">Change</button>
+              </div>
+              <div>
+                <div><div class="t">Active sessions</div><p class="s">1 · this browser, Linux, verified 14 Mar.</p></div>
+                <button class="btn-line" style="width:auto;padding:10px 16px">Revoke others</button>
+              </div>
+              <div>
+                <div><div class="t">Vault key</div><p class="s">Version 1 · never leaves this browser · rotation not built.</p></div>
+                <span class="pill">Vault v1</span>
+              </div>
+              <div>
+                <div><div class="t">Account deletion</div><p class="s">Not available in the app. Delete the row and the R2 prefix by hand.</p></div>
+                <span class="pill">Manual</span>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+const ENTRIES = [
+  { ref: "01", kind: "Password", title: "GitHub — Itzsoham", sub: "soham@itzsoham.dev", url: "github.com/Itzsoham", user: "soham@itzsoham.dev", notes: "Personal account. The passkey is the primary factor; this is the fallback.", tags: ["work", "dev"], when: "2h ago" },
+  { ref: "02", kind: "Password", title: "Neon · cipher-dev", sub: "neondb_owner", url: "console.neon.tech", user: "neondb_owner", notes: "Pooled URL for runtime, direct URL for migrations.", tags: ["infra"], when: "yesterday" },
+  { ref: "03", kind: "Password", title: "Cloudflare R2 · cipher-blobs", sub: "bucket-scoped token", url: "dash.cloudflare.com", user: "r2-cipher", notes: "Object Read and Write on cipher-blobs only. Rotate every ninety days.", tags: ["infra"], when: "3d ago" },
+  { ref: "04", kind: "Note", title: "Recovery seeds — offline", sub: "6 words · written on paper", url: "", user: "", notes: "Held in the fireproof envelope at home and a sealed envelope at my parents' place. Never photograph this.", tags: ["offline", "critical"], when: "3d ago" },
+  { ref: "05", kind: "File", title: "Passport scan", sub: "PDF · 2.4 MB", url: "", user: "", notes: "Encrypted in the browser, stored in R2 under u/<id>/<uuid>. The server never saw the filename.", tags: ["identity"], when: "1w ago" },
+  { ref: "06", kind: "Password", title: "HDFC NetBanking", sub: "soham · card 4417", url: "hdfcbank.com", user: "5020XXXX4417", notes: "The card PIN is different and lives in my wallet, not here.", tags: ["finance"], when: "2w ago" },
+];
+const FILTERS = [
+  { key: "all", label: "[*] all" },
+  { key: "Password", label: "[pa] password" },
+  { key: "Note", label: "[no] note" },
+  { key: "File", label: "[fi] file" },
+];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function vaultShell() {
+  return `
+    <div class="vault-body">
+      <header class="bar">
+        <div class="mark"><b>Cipher</b><span>Rev 2.6</span></div>
+        <div class="state"><span class="dot"></span><b>Vault unlocked</b><span>Argon2id · m 65536 · t 3 · p 1</span><span class="warn">Auto-lock 04:12</span></div>
+        <button class="btn" data-role="lock">Lock vault</button>
+      </header>
+      <div class="columns">
+        <nav class="rail">
+          <div class="k">Index</div>
+          <div data-role="filters"></div>
+          <div class="meta">Vault key <b>v1</b><br>Cipher <b>AES-256-GCM</b><br>Records <b>06</b> · 2.4 MB<br>Status <b>Zero-knowledge</b></div>
+        </nav>
+        <section class="ledger">
+          <div class="ledger-head"><h3>Records</h3><span data-role="count"></span></div>
+          <div class="search"><input data-role="search" type="search" placeholder="FILTER RECORDS…" aria-label="Search vault entries" /></div>
+          <ul data-role="list"></ul>
+        </section>
+        <article class="detail" data-role="detail" data-n="01"></article>
+      </div>
+    </div>
+    <div class="veil"><div class="veil-inner">
+      <h5>Vault locked</h5>
+      <p>Key released. Decrypted entries, search index, clipboard timers and form state purged from memory.</p>
+      <div class="field" style="margin-bottom:18px"><label for="ul-master">Master password</label><input id="ul-master" type="password" value="master-horse-battery-99!" /></div>
+      <button class="unlock" data-role="unlock">Unlock vault</button>
+      <p class="alt" style="text-align:center">Lost it? <a>Use the recovery key</a></p>
+    </div></div>
+    <div class="toast" data-role="toast"></div>`;
+}
+
+function mountVault(app) {
+  app.innerHTML = vaultShell();
+  const state = { q: "", filter: "all", sel: "01", open: app.dataset.locked === "1" };
+  const set = (role, html) => { const n = app.querySelector(`[data-role="${role}"]`); if (n) n.innerHTML = html; };
+  const visible = () =>
+    ENTRIES.filter((e) =>
+      (state.filter === "all" || e.kind === state.filter) &&
+      (!state.q || (e.title + " " + e.sub + " " + e.notes).toLowerCase().includes(state.q))
+    );
+  const current = () => visible().find((e) => e.ref === state.sel) || visible()[0] || null;
+
+  function paint() {
+    app.dataset.locked = state.open ? "1" : "0";
+    set("filters", FILTERS.map((f) => {
+      const n = f.key === "all" ? ENTRIES.length : ENTRIES.filter((e) => e.kind === f.key).length;
+      return `<button data-filter="${f.key}" aria-pressed="${state.filter === f.key}"><span>${f.label}</span><i>${String(n).padStart(2, "0")}</i></button>`;
+    }).join(""));
+    const rows = visible();
+    set("count", String(rows.length).padStart(2, "0") + " / " + String(ENTRIES.length).padStart(2, "0"));
+    const cur = (current() || {}).ref;
+    set("list", rows.length
+      ? rows.map((e) => `<li><button class="row" data-open="${e.ref}" aria-current="${e.ref === cur}">
+          <span class="num">${e.ref}</span>
+          <span><b>${esc(e.title)}</b><span class="sub">${esc(e.sub)}</span></span>
+          <span class="kind" data-t="${e.kind.toLowerCase()}">${e.kind}</span></button></li>`).join("")
+      : `<li class="empty">No record matches that filter.</li>`);
+
+    const e = current();
+    if (!e) {
+      set("detail", `<div class="stamp">No record selected</div><h4>Nothing here</h4><p class="note">Clear the filter or the search to bring the records back.</p>`);
+      app.querySelector('[data-role="detail"]').removeAttribute("data-n");
+      return;
+    }
+    app.querySelector('[data-role="detail"]').setAttribute("data-n", e.ref);
+    set("detail", `
+      <div class="stamp">${e.kind} · edited ${e.when}</div>
+      <h4>${esc(e.title)}</h4>
+      <dl class="fields">
+        <div><dt>Account</dt><dd>${esc(e.user || "—")}</dd></div>
+        ${e.title ? `<div><dt>Password</dt><dd>••••••••••••••••<button class="btn-line" style="width:auto;padding:3px 8px;font-size:8.5px;letter-spacing:.14em" data-role="copy" data-value="ghp_9xQm2Lp7Kd4Rb8Tn1Vw6Yc3">Copy</button></dd></div>` : ""}
+        ${e.url ? `<div><dt>URL</dt><dd>${esc(e.url.replace(/^https?:\/\//, ""))}</dd></div>` : ""}
+        ${e.kind === "File" ? `<div><dt>Object</dt><dd>u/…/… · encrypted</dd></div>` : ""}
+      </dl>
+      <p class="note">${esc(e.notes)}</p>
+      <div class="tags">${e.tags.map((t) => `<span>${t}</span>`).join("")}</div>
+      <div class="foot"><span>Vault key v1</span><span>AES-256-GCM</span><span>Padded 512b</span><span>Bound to user + entry id</span><span>Edited ${e.when}</span></div>`);
+  }
+
+  let toastTimer;
+  app.addEventListener("input", (ev) => {
+    if (!ev.target.matches('[data-role="search"]')) return;
+    state.q = ev.target.value.trim().toLowerCase(); paint();
+  });
+  app.addEventListener("click", async (ev) => {
+    const t = ev.target;
+    const f = t.closest("[data-filter]");
+    if (f) { state.filter = f.dataset.filter; paint(); return; }
+    const row = t.closest("[data-open]");
+    if (row) { state.sel = row.dataset.open; paint(); return; }
+    const copy = t.closest('[data-role="copy"]');
+    if (copy) {
+      try { await navigator.clipboard.writeText(copy.dataset.value || ""); } catch {}
+      const host = app.querySelector('[data-role="toast"]');
+      host.dataset.on = "1";
+      host.innerHTML = `<span>Copied · clipboard clears in 30s</span><span class="meter"></span>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => (host.dataset.on = "0"), 4300);
+      return;
+    }
+    if (t.closest('[data-role="lock"], [data-role="unlock"]')) {
+      state.open = !state.open;
+      if (state.open) { app.querySelector('[data-role="search"]').value = ""; state.q = ""; }
+      paint();
+    }
+  });
+  paint();
+}
+
+mountVault(document.getElementById("vault-app"));
+mountVault(document.getElementById("locked-app"));
+
+document.getElementById("locked-app").dataset.locked = "1";
+
+const nav = [...document.querySelectorAll(".rail-nav button")];
+nav.forEach((b) => b.addEventListener("click", () => {
+  nav.forEach((x) => x.removeAttribute("aria-current"));
+  b.setAttribute("aria-current", "true");
+  document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.dataset.view !== b.dataset.screen));
+}));
+
+const themeBtns = [...document.querySelectorAll("[data-theme-set]")];
+themeBtns.forEach((b) => b.addEventListener("click", () => {
+  document.documentElement.dataset.theme = b.dataset.themeSet;
+  themeBtns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+
+const REVEALED = "K7MP-3XQD-9WTR-2BYF-8HJC-4VNL-6PDS-1QAZ";
+document.querySelectorAll('[data-role="reveal-key"]').forEach((b) => b.addEventListener("click", () => {
+  const box = b.closest(".form").querySelector("[data-key]");
+  const shown = box.textContent.trim().startsWith("K7MP");
+  box.textContent = shown ? "••••-••••-••••-••••-••••-••••-••••-••••" : REVEALED;
+  b.textContent = shown ? "Reveal key" : "Hide key";
+}));
+</script>
+</body>
+</html>

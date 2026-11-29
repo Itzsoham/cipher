@@ -16,6 +16,14 @@ function signupAllowlist() {
   )
 }
 
+// The Playwright suite runs every test from 127.0.0.1, so the per-IP limiter
+// counts the whole suite as one attacker. E2E raises the ceilings instead of
+// disabling the limiter, so the rate-limit code path still runs.
+const e2e = process.env.E2E === "1"
+const rate = (max: number) => (e2e ? { window: 60, max: max * 100 } : { window: 60, max })
+const rateLong = (max: number) =>
+  e2e ? { window: 300, max: max * 100 } : { window: 300, max }
+
 export const auth = betterAuth({
   appName: "Cipher",
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -65,10 +73,10 @@ export const auth = betterAuth({
     // In-memory storage does not survive serverless cold starts.
     storage: "database",
     customRules: {
-      "/sign-in/*": { window: 60, max: 5 },
-      "/two-factor/*": { window: 60, max: 5 },
-      "/request-password-reset": { window: 300, max: 3 },
-      "/send-verification-email": { window: 300, max: 3 },
+      "/sign-in/*": rate(5),
+      "/two-factor/*": rate(5),
+      "/request-password-reset": rateLong(3),
+      "/send-verification-email": rateLong(3),
     },
   },
   plugins: [twoFactor({ issuer: "Cipher" }), nextCookies()],

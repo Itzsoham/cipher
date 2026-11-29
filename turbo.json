@@ -15,6 +15,7 @@
     "MAIL_DIR",
     "RESEND_API_KEY",
     "CI",
+    "E2E",
     "PLAYWRIGHT_*",
     "STORAGE_DRIVER",
     "R2_ACCOUNT_ID",

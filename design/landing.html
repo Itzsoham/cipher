@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cipher — a personal vault the server cannot read</title>
+<meta name="description" content="Passwords, notes and files encrypted in your browser. The server stores ciphertext, never plaintext, never your key." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --paper: #f4f4f0; --surface: #eceae4; --well: #f8f8f5;
+  --ink: #101010; --ink-2: #55555a; --ink-3: #85858a;
+  --line: #101010; --hair: #c8c6bf;
+  --accent: #e61919; --accent-text: #c1121a;
+  --watermark: #e4e2dc;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --sans: "Archivo", system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  --paper: #101110; --surface: #171917; --well: #141513;
+  --ink: #e8e7e2; --ink-2: #a3a29c; --ink-3: #85847d;
+  --line: #e8e7e2; --hair: #2b2c2a;
+  --accent: #e61919; --accent-text: #ff5a5a;
+  --watermark: #191a18;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); letter-spacing: -.005em; -webkit-font-smoothing: antialiased; transition: background-color .25s, color .25s; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input { font: inherit; }
+ul, ol, dl, dd { margin: 0; padding: 0; list-style: none; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+::selection { background: var(--ink); color: var(--paper); }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+.mono { font-family: var(--mono); }
+.eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3); }
+h2.sec { margin: 10px 0 8px; font-size: clamp(26px, 3vw, 38px); font-weight: 800; letter-spacing: -.035em; text-transform: uppercase; line-height: .98; }
+.sec-sub { margin: 0; max-width: 60ch; font-size: 14px; line-height: 1.62; color: var(--ink-2); }
+
+/* reveal */
+.rv { opacity: 0; transform: translateY(12px); transition: opacity .6s cubic-bezier(.16,1,.3,1), transform .6s cubic-bezier(.16,1,.3,1); transition-delay: calc(var(--i, 0) * 80ms); }
+.rv.in { opacity: 1; transform: none; }
+
+/* nav */
+.nav { position: sticky; top: 0; z-index: 40; background: var(--paper); border-bottom: 2px solid var(--line); transition: background-color .25s; }
+.nav-in { max-width: 1240px; margin: 0 auto; padding: 0 28px; height: 68px; display: flex; align-items: center; gap: 26px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 900; letter-spacing: -.03em; font-size: 17px; text-transform: uppercase; }
+.brand small { font-family: var(--mono); font-weight: 400; font-size: 9px; letter-spacing: .2em; color: var(--ink-3); }
+.nav-links { display: flex; gap: 4px; margin-left: auto; }
+.nav-links a { padding: 8px 12px; font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: var(--ink-2); border-bottom: 2px solid transparent; transition: color .15s; }
+.nav-links a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; transition: background-color .15s, color .15s; white-space: nowrap; }
+.btn:hover { background: var(--accent); }
+.btn-line { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border: 1px solid var(--ink); font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; transition: background-color .15s, color .15s; white-space: nowrap; }
+.btn-line:hover { background: var(--ink); color: var(--paper); }
+.theme-btn { width: 38px; height: 38px; border: 1px solid var(--hair); display: grid; place-items: center; font-family: var(--mono); font-size: 11px; letter-spacing: .05em; color: var(--ink-2); flex: none; }
+.theme-btn:hover { border-color: var(--ink); color: var(--ink); }
+.burger { display: none; margin-left: auto; width: 40px; height: 40px; border: 1px solid var(--hair); font-family: var(--mono); font-size: 13px; }
+
+/* hero */
+.hero { border-bottom: 2px solid var(--line); overflow: hidden; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 0; }
+.hero-copy { padding: 64px 0 54px; }
+.hero-copy h1 { margin: 14px 0 14px; font-size: clamp(40px, 5.2vw, 72px); font-weight: 900; letter-spacing: -.045em; line-height: .94; text-transform: uppercase; }
+.hero-copy h1 .red { color: var(--accent-text); }
+.hero-copy .sub { margin: 0 0 28px; max-width: 44ch; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.cta-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-fine { margin: 22px 0 0; font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); line-height: 2; }
+.hero-fine b { color: var(--ink-2); font-weight: 500; }
+.hero-side { border-left: 1px solid var(--hair); padding: 44px 0 44px 44px; display: grid; align-content: center; }
+.vcard { border: 1px solid var(--ink); background: var(--well); max-width: 520px; }
+.vcard .vh { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 2px solid var(--line); }
+.vcard .vh b { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.vcard .vrow { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; width: 100%; text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--hair); transition: background-color .15s; }
+.vcard .vrow:hover { background: var(--surface); }
+.vcard .vrow[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.vcard .vrow[aria-current="true"] .vs { color: var(--ink-3); }
+.vcard .vt { font-size: 13px; font-weight: 700; letter-spacing: -.01em; }
+.vcard .vs { grid-column: 1; font-family: var(--mono); font-size: 9.5px; color: var(--ink-3); letter-spacing: .05em; }
+.vcard .vk { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-family: var(--mono); font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.vcard .vf { padding: 14px 16px 16px; }
+.vcard .pw { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12.5px; }
+.copy-btn { margin-left: auto; padding: 5px 10px; border: 1px solid var(--ink); font-family: var(--mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; transition: background-color .15s, color .15s; }
+.vcard .vrow[aria-current="true"] .copy-btn { border-color: var(--paper); }
+.copy-btn:hover { background: var(--ink); color: var(--paper); }
+.clr { margin-top: 12px; }
+.clr .lbl { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.clr .track { height: 3px; background: var(--hair); }
+.clr .fill { height: 100%; width: 100%; background: var(--accent); transform-origin: left center; }
+.clr .fill.run { animation: drain 30s linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
+.cipher-out { margin: 0; padding: 12px 16px; border-top: 1px solid var(--hair); font-family: var(--mono); font-size: 10px; line-height: 1.9; color: var(--ink-2); word-break: break-all; }
+.cipher-out b { color: var(--ink-3); font-weight: 400; letter-spacing: .12em; text-transform: uppercase; font-size: 8.5px; }
+.meta-strip { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--hair); }
+.meta-strip div { padding: 14px 18px; border-left: 1px solid var(--hair); font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.meta-strip div:first-child { border-left: 0; }
+.meta-strip b { display: block; margin-top: 5px; font-size: 13px; letter-spacing: .02em; color: var(--ink); font-weight: 500; }
+
+/* sections */
+section.blk { padding: 72px 0; border-bottom: 1px solid var(--hair); }
+section.blk.surface { background: var(--surface); }
+
+/* hides */
+.split { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; margin-top: 30px; align-items: start; }
+.sees-table { border-top: 2px solid var(--line); }
+.sees-table > div { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--hair); font-size: 13px; align-items: baseline; }
+.sees-table .hd { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+.sees-table .you { font-weight: 600; letter-spacing: -.01em; }
+.sees-table .srv { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
+.sees-table .srv.opaque { color: var(--accent-text); }
+.plain-list { margin: 26px 0 0; display: grid; gap: 0; border-top: 1px solid var(--hair); max-width: 520px; }
+.plain-list li { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--hair); font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.plain-list li::before { content: "✕"; color: var(--accent-text); font-size: 11px; }
+.plain-list li b { color: var(--ink-2); font-weight: 500; }
+
+/* bento */
+.bento { display: grid; grid-template-columns: 1.15fr 1fr 1fr; grid-template-rows: auto auto; gap: 1px; background: var(--hair); border: 1px solid var(--hair); margin-top: 30px; }
+.cell { background: var(--paper); padding: 24px; min-height: 230px; display: flex; flex-direction: column; }
+.cell.hero-cell { grid-row: span 2; background: var(--ink); color: var(--paper); justify-content: flex-end; overflow: hidden; position: relative; }
+.cell h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; letter-spacing: -.01em; text-transform: uppercase; }
+.cell p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.cell.hero-cell p { color: var(--ink-3); }
+.cell .tag { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); margin-bottom: auto; padding-bottom: 18px; }
+.cell.hero-cell .tag { color: var(--ink-3); }
+.gen-out { font-family: var(--mono); font-size: 15px; letter-spacing: .04em; margin: 14px 0 4px; }
+.gen-out span { color: var(--ink-3); }
+.big-num { font-size: clamp(48px, 5vw, 76px); font-weight: 900; letter-spacing: -.05em; line-height: 1; }
+.big-num small { font-size: 15px; font-weight: 500; letter-spacing: .1em; color: var(--ink-3); }
+.file-chip { display: flex; align-items: center; gap: 12px; margin-top: 14px; border: 1px solid var(--hair); padding: 12px 14px; font-family: var(--mono); font-size: 11px; }
+.file-chip .bar2 { flex: 1; height: 3px; background: var(--hair); position: relative; overflow: hidden; }
+.file-chip .bar2 i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; animation: up 3.2s cubic-bezier(.2,.8,.2,1) infinite; }
+@keyframes up { 0% { transform: scaleX(0); } 70% { transform: scaleX(1); } 100% { transform: scaleX(1); opacity: 0; } }
+.also { margin-top: 26px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 28px; }
+.also div { border-top: 1px solid var(--hair); padding: 12px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.also b { display: block; font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); margin-bottom: 5px; font-weight: 500; }
+
+/* crypto stepper */
+.steps { display: grid; grid-template-columns: 300px minmax(0,1fr); gap: 1px; background: var(--hair); border: 1px solid var(--hair); margin-top: 30px; }
+.step-tabs { background: var(--paper); }
+.step-tabs button { display: flex; gap: 14px; width: 100%; text-align: left; padding: 18px; border-bottom: 1px solid var(--hair); transition: background-color .15s; align-items: baseline; }
+.step-tabs button:last-child { border-bottom: 0; }
+.step-tabs button:hover { background: var(--surface); }
+.step-tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.step-tabs .n { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.step-tabs button[aria-selected="true"] .n { color: var(--ink-3); }
+.step-tabs b { font-size: 14px; font-weight: 800; letter-spacing: -.01em; text-transform: uppercase; }
+.step-panel { background: var(--paper); padding: 28px 30px; min-height: 340px; }
+.step-panel[hidden] { display: none; }
+.step-panel h3 { margin: 0 0 10px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; text-transform: uppercase; }
+.step-panel p { margin: 0 0 18px; max-width: 56ch; font-size: 13.5px; line-height: 1.62; color: var(--ink-2); }
+.params { border-top: 2px solid var(--line); }
+.params > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--hair); font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; }
+.params > div span:first-child { color: var(--ink-3); text-transform: uppercase; letter-spacing: .12em; }
+
+/* recovery */
+.phases { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--hair); border: 1px solid var(--hair); margin-top: 30px; }
+.phase { background: var(--paper); padding: 26px 28px; }
+.phase .pn { font-family: var(--mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent-text); }
+.phase h3 { margin: 10px 0 8px; font-size: 19px; font-weight: 800; letter-spacing: -.02em; text-transform: uppercase; }
+.phase p { margin: 0; font-size: 13px; line-height: 1.62; color: var(--ink-2); max-width: 52ch; }
+.phase ol { margin: 16px 0 0; display: grid; gap: 0; border-top: 1px solid var(--hair); }
+.phase ol li { padding: 9px 0; border-bottom: 1px solid var(--hair); font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--ink-2); }
+.phase ol li b { color: var(--ink); font-weight: 500; }
+.codeblock { margin-top: 26px; border: 1px solid var(--ink); background: var(--well); }
+.codeblock .cb-h { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--hair); font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+.codeblock pre { margin: 0; padding: 18px; font-family: var(--mono); font-size: 11.5px; line-height: 1.75; overflow-x: auto; color: var(--ink-2); }
+.codeblock pre b { color: var(--ink); font-weight: 500; }
+
+/* limits */
+.limits { margin-top: 30px; border-top: 2px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; }
+.limits > div { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--hair); }
+.limits b { font-size: clamp(22px, 2.4vw, 30px); font-weight: 900; letter-spacing: -.04em; }
+.limits span { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); text-align: right; }
+
+/* faq */
+.faq { margin-top: 30px; border-top: 2px solid var(--line); }
+.faq-item { border-bottom: 1px solid var(--hair); }
+.faq-item button { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; width: 100%; text-align: left; padding: 18px 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.faq-item button .pm { font-family: var(--mono); font-weight: 400; font-size: 17px; color: var(--ink-3); flex: none; transition: transform .2s; }
+.faq-item button[aria-expanded="true"] .pm { transform: rotate(45deg); color: var(--ink); }
+.faq-item .ans { max-height: 0; overflow: hidden; transition: max-height .3s cubic-bezier(.16,1,.3,1); }
+.faq-item .ans p { margin: 0; padding: 0 0 20px; max-width: 66ch; font-size: 13.5px; line-height: 1.65; color: var(--ink-2); }
+
+/* cta + footer */
+.cta-band { padding: 84px 0; border-bottom: 2px solid var(--line); }
+.cta-band h2 { margin: 0 0 12px; font-size: clamp(38px, 6vw, 84px); font-weight: 900; letter-spacing: -.05em; line-height: .92; text-transform: uppercase; }
+.cta-band p { margin: 0 0 26px; max-width: 52ch; font-size: 14.5px; line-height: 1.62; color: var(--ink-2); }
+footer { padding: 26px 0 40px; }
+.foot-in { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.foot-in a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--hair); }
+.foot-in a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* toast */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; padding: 11px 16px; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; transition: opacity .18s, transform .18s; z-index: 60; }
+.toast[data-on="1"] { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 1000px) {
+  .hero-grid { grid-template-columns: minmax(0,1fr); }
+  .hero-side { border-left: 0; border-top: 1px solid var(--hair); padding: 36px 0; }
+  .split { grid-template-columns: minmax(0,1fr); gap: 28px; }
+  .bento { grid-template-columns: 1fr 1fr; }
+  .cell.hero-cell { grid-row: auto; grid-column: 1 / -1; min-height: 200px; }
+  .steps { grid-template-columns: minmax(0,1fr); }
+  .phases { grid-template-columns: minmax(0,1fr); }
+  .limits { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .also { grid-template-columns: 1fr 1fr; }
+  .meta-strip { grid-template-columns: 1fr 1fr; }
+  .meta-strip div:nth-child(3) { border-left: 0; }
+  .meta-strip div { border-top: 1px solid var(--hair); }
+  .meta-strip div:nth-child(-n+2) { border-top: 0; }
+}
+@media (max-width: 760px) {
+  .nav-links { display: none; position: absolute; top: 68px; left: 0; right: 0; background: var(--paper); border-bottom: 2px solid var(--line); flex-direction: column; padding: 10px 18px 16px; }
+  .nav-links[data-open="1"] { display: flex; }
+  .burger { display: grid; place-items: center; }
+  .theme-btn { margin-left: 0; }
+  .nav .btn { margin-left: auto; }
+  .bento { grid-template-columns: minmax(0,1fr); }
+  .also { grid-template-columns: minmax(0,1fr); }
+  .wrap { padding: 0 18px; }
+  .nav-in { padding: 0 18px; }
+  section.blk { padding: 52px 0; }
+  .sees-table > div { grid-template-columns: 1fr; gap: 4px; }
+  .step-panel { padding: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .rv { opacity: 1; transform: none; transition: none; }
+  .clr .fill.run, .file-chip .bar2 i { animation: none; }
+  .faq-item .ans { transition: none; }
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top">Cipher <small>personal vault · rev 2.6</small></a>
+    <nav class="nav-links" id="navlinks" aria-label="Sections">
+      <a href="#hides">What it hides</a>
+      <a href="#features">Features</a>
+      <a href="#crypto">Cryptography</a>
+      <a href="#recovery">Recovery</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <button class="theme-btn" id="themebtn" aria-label="Toggle dark mode">◐</button>
+    <a class="btn" data-app="/sign-in">Open the vault</a>
+    <button class="burger" id="burger" aria-label="Menu">≡</button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- hero -->
+  <div class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow rv">Zero-knowledge · personal vault</p>
+          <h1 class="rv" style="--i:1">Your secrets,<br />sealed <span class="red">in your browser.</span></h1>
+          <p class="sub rv" style="--i:2">Passwords, notes and files encrypted on your device. The server stores ciphertext, never plaintext, never your key.</p>
+          <div class="cta-row rv" style="--i:3">
+            <a class="btn" data-app="/vault">Open the vault</a>
+            <a class="btn-line" data-app="/vault/settings">Read the backup plan</a>
+          </div>
+          <p class="hero-fine rv" style="--i:4">Argon2id <b>m 64 MiB · t 3 · p 1</b> · AES-256-GCM <b>96-bit IV</b> · HKDF-SHA256 recovery · <b>auto-lock 05:00</b></p>
+        </div>
+        <div class="hero-side">
+          <div class="vcard rv" style="--i:2" aria-label="Live vault preview">
+            <div class="vh"><b>Records · 06 / 5000</b><span class="mono" style="font-size:9px;letter-spacing:.14em;color:var(--ink-3)">UNLOCKED · 04:12</span></div>
+            <div id="vrows"></div>
+            <div class="vf">
+              <div class="pw"><span id="vpw">••••••••••••••••</span><button class="copy-btn" id="vcopy">Copy</button></div>
+              <div class="clr"><div class="lbl"><span>Clipboard</span><span id="vclr-t">Clears in 30 s</span></div><div class="track"><div class="fill" id="vclr"></div></div></div>
+            </div>
+            <p class="cipher-out" id="vwire"><b>Wire · POST /api/vault/entries →</b><br /><span id="vscramble"></span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="meta-strip rv">
+        <div>Entries<b>06 of 5,000</b></div>
+        <div>Files<b>Single-shot · 25 MB</b></div>
+        <div>Auto-lock<b>05:00 · all tabs</b></div>
+        <div>Backup<b>.cipher · two-phase</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- what the server sees -->
+  <section class="blk" id="hides">
+    <div class="wrap">
+      <p class="eyebrow rv">The whole product in one table</p>
+      <h2 class="sec rv" style="--i:1">What the server sees</h2>
+      <p class="sec-sub rv" style="--i:2">Entry titles, usernames, passwords and file bytes are ciphertext before they leave the tab. The only plaintext on the server is the entry type, timestamps and padded size.</p>
+      <div class="split">
+        <div class="rv" style="--i:2">
+          <div class="sees-table" id="seestable"></div>
+        </div>
+        <div class="rv" style="--i:3">
+          <p class="sec-sub" style="margin-top:0">This is not a policy. It is the shape of the data.</p>
+          <ul class="plain-list">
+            <li><b>Titles</b>&nbsp;stay in the browser</li>
+            <li><b>Passwords</b>&nbsp;stay in the browser</li>
+            <li><b>Vault key</b>&nbsp;never transmitted</li>
+            <li><b>Entry names</b>&nbsp;never indexed server-side</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- features -->
+  <section class="blk surface" id="features">
+    <div class="wrap">
+      <h2 class="sec rv">One vault. Every kind of secret.</h2>
+      <p class="sec-sub rv" style="--i:1">Passwords, secure notes and files live in the same ledger, encrypted under the same vault key, guarded by the same lock.</p>
+      <div class="bento">
+        <div class="cell hero-cell rv" style="--i:1">
+          <p class="tag">05:00 remaining</p>
+          <div class="big-num" id="locknum">05<small>:00</small></div>
+          <p>Idle in any tab locks every tab. Entries, search index and form state are purged, and the tree remounts.</p>
+        </div>
+        <div class="cell rv" style="--i:2">
+          <p class="tag">Passwords + notes</p>
+          <h3>Read and write, in memory only</h3>
+          <p>Encrypted payloads up to 64 KiB. Decrypted rows live in a session store that is dropped on lock.</p>
+        </div>
+        <div class="cell rv" style="--i:3">
+          <p class="tag">Generator</p>
+          <h3>Rejection-sampled</h3>
+          <p class="gen-out" id="genout">Jn8Vq3Zt6Rp1<span>Wm4</span></p>
+          <p>Built on getRandomValues. No modulo bias, no wordlist passwords pretending to be random.</p>
+        </div>
+        <div class="cell rv" style="--i:2">
+          <p class="tag">Files · 25 MB</p>
+          <h3>Encrypted before upload</h3>
+          <div class="file-chip"><span>passport-scan.pdf</span><span class="bar2"><i></i></span><span>2.4 MB</span></div>
+          <p style="margin-top:12px">Single-shot AES-GCM. The server checks ownership and size before it commits.</p>
+        </div>
+        <div class="cell rv" style="--i:3">
+          <p class="tag">Backup</p>
+          <h3>.cipher, portable by design</h3>
+          <p>Re-encrypted under its own passphrase. Restores into any empty vault, even after total loss.</p>
+        </div>
+      </div>
+      <div class="also">
+        <div class="rv"><b>In-memory search</b>Titles, usernames and notes. The index dies with the session.</div>
+        <div class="rv" style="--i:1"><b>Clipboard, 30 seconds</b>Copy overwrites nothing else: the clear only fires if the tab still holds it.</div>
+        <div class="rv" style="--i:2"><b>Reveal, 10 seconds</b>Passwords re-mask themselves. No lingering plain text on screen.</div>
+        <div class="rv" style="--i:3"><b>Account 2FA</b>TOTP at sign-in, separate from anything inside the vault.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- crypto -->
+  <section class="blk" id="crypto">
+    <div class="wrap">
+      <p class="eyebrow rv">Four operations, one rule</p>
+      <h2 class="sec rv" style="--i:1">The server never sees a key</h2>
+      <p class="sec-sub rv" style="--i:2">The vault key is 256 random bits made in your browser. Everything else is wrapping and re-wrapping that key. Data is never re-encrypted.</p>
+      <div class="steps rv" style="--i:2">
+        <div class="step-tabs" role="tablist" aria-label="Cryptography steps">
+          <button role="tab" aria-selected="true" data-step="0"><span class="n">01</span><b>Setup</b></button>
+          <button role="tab" aria-selected="false" data-step="1"><span class="n">02</span><b>Unlock</b></button>
+          <button role="tab" aria-selected="false" data-step="2"><span class="n">03</span><b>Recover</b></button>
+          <button role="tab" aria-selected="false" data-step="3"><span class="n">04</span><b>Export</b></button>
+        </div>
+        <div id="steppanels"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- recovery -->
+  <section class="blk surface" id="recovery">
+    <div class="wrap">
+      <h2 class="sec rv">Two phases. No half-restored vault.</h2>
+      <p class="sec-sub rv" style="--i:1">A database snapshot cannot restore this vault: ciphertext is bound to the entry id and account id. The .cipher archive is the restore path, and it verifies before it writes.</p>
+      <div class="phases">
+        <div class="phase rv" style="--i:1">
+          <p class="pn">Phase 01 · verify</p>
+          <h3>Read everything, write nothing</h3>
+          <p>Schema, KDF bounds, URL schemes, file sizes, archive integrity and every blob tag are checked first.</p>
+          <ol>
+            <li><b>manifest.json</b> — schema + KDF floor and ceiling</li>
+            <li><b>blob MAC tags</b> — every file, verified</li>
+            <li><b>quotas</b> — 5,000 entries · 250 MiB storage</li>
+            <li><b>zero writes</b> — until all green</li>
+          </ol>
+        </div>
+        <div class="phase rv" style="--i:2">
+          <p class="pn">Phase 02 · commit</p>
+          <h3>Batches, atomic where it counts</h3>
+          <p>Blobs upload through batched presigns, entries commit in transactions. A failure aborts; nothing half-exists.</p>
+          <ol>
+            <li><b>batch-presign</b> — uploads via short-lived PUTs</li>
+            <li><b>batch-import</b> — entries in transactions</li>
+            <li><b>AAD re-bound</b> — to the new account id</li>
+            <li><b>audit</b> — counts, sizes, failures if any</li>
+          </ol>
+        </div>
+      </div>
+      <div class="codeblock rv">
+        <div class="cb-h"><span>manifest.json · from a real export</span><span>uncompressed zip</span></div>
+<pre>exportFormatVersion: <b>1</b>
+kdf: <b>argon2id · m 262144 KiB · t 4 · p 1</b>
+passphrase: <b>≥ 16 chars · zxcvbn ≥ 3 · never stored</b>
+entries: <b>06</b> · blobs: <b>01 · 2.4 MB</b>
+aad: <b>["cipher-export-manifest", 1]</b> — no user id, no storage keys</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- limits -->
+  <section class="blk" id="limits">
+    <div class="wrap">
+      <h2 class="sec rv">Hard limits, stated up front</h2>
+      <p class="sec-sub rv" style="--i:1">Single-shot AES-GCM and a personal server shape the edges of the product. Here they are, before you commit anything to it.</p>
+      <div class="limits">
+        <div class="rv"><b>25 MB</b><span>Max file · single-shot AES-GCM</span></div>
+        <div class="rv" style="--i:1"><b>5,000</b><span>Max entries per vault</span></div>
+        <div class="rv"><b>64 KiB</b><span>Max encrypted payload per entry</span></div>
+        <div class="rv" style="--i:1"><b>250 MiB</b><span>Storage quota, checked before import</span></div>
+        <div class="rv"><b>16 + 3</b><span>Export passphrase: chars, zxcvbn floor</span></div>
+        <div class="rv" style="--i:1"><b>24 h</b><span>Orphan sweeps · blobs older than a day</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- faq -->
+  <section class="blk surface" id="faq">
+    <div class="wrap">
+      <h2 class="sec rv">Asked, answered</h2>
+      <div class="faq" id="faq"></div>
+    </div>
+  </section>
+
+  <!-- cta -->
+  <div class="cta-band">
+    <div class="wrap">
+      <h2 class="rv">Seal it.</h2>
+      <p class="rv" style="--i:1">Set a master password, save the recovery key somewhere that is not this device, and start with the least important secret.</p>
+      <div class="cta-row rv" style="--i:2">
+        <a class="btn" data-app="/sign-up">Open the vault</a>
+        <a class="btn-line" data-app="/vault/settings">Read the backup plan</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="wrap foot-in">
+      <span>Cipher · rev 2.6 · a personal vault</span>
+      <span><a data-app="/vault">The vault</a> · <a href="../../SECURITY.md">Security model</a> · <a href="../../docs/RUNBOOK.md">Runbook</a></span>
+      <span id="yr"></span>
+    </div>
+  </footer>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const APP_URL = "http://localhost:3000";
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* app links: one place to repoint at the deployed origin */
+document.querySelectorAll("[data-app]").forEach((a) => { a.href = APP_URL + a.dataset.app; });
+
+/* theme */
+const root = document.documentElement;
+const themeBtn = document.getElementById("themebtn");
+function setTheme(t) {
+  root.dataset.theme = t === "dark" ? "dark" : "";
+  if (t === "dark") root.setAttribute("data-theme", "dark"); else root.removeAttribute("data-theme");
+  try { localStorage.setItem("cipher-theme", t); } catch {}
+}
+setTheme((() => { try { return localStorage.getItem("cipher-theme"); } catch { return null; } })() || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+themeBtn.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));
+
+/* mobile nav */
+const burger = document.getElementById("burger");
+const navlinks = document.getElementById("navlinks");
+burger.addEventListener("click", () => navlinks.dataset.open = navlinks.dataset.open === "1" ? "0" : "1");
+navlinks.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => (navlinks.dataset.open = "0")));
+
+/* toast */
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.dataset.on = "1";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.dataset.on = "0"), 2600);
+}
+
+/* reveals */
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+document.querySelectorAll(".rv").forEach((n) => { REDUCED ? n.classList.add("in") : io.observe(n); });
+
+/* hero vault rows */
+const SAMPLES = [
+  { t: "GitHub — Itzsoham", s: "soham@itzsoham.dev", k: "password" },
+  { t: "Neon · cipher-dev", s: "neondb_owner", k: "password" },
+  { t: "Passport scan", s: "PDF · 2.4 MB", k: "file" },
+];
+const vrows = document.getElementById("vrows");
+let cur = 0;
+function paintRows() {
+  vrows.innerHTML = SAMPLES.map((e, i) =>
+    `<button class="vrow" data-i="${i}" aria-current="${i === cur}"><span class="vt">${e.t}</span><span class="vk">${e.k}</span><span class="vs">${e.s}</span></button>`
+  ).join("");
+}
+paintRows();
+vrows.addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) { cur = +b.dataset.i; paintRows(); } });
+
+/* 30 s clipboard countdown */
+const vclr = document.getElementById("vclr");
+const vclrT = document.getElementById("vclr-t");
+let clrInt;
+document.getElementById("vcopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText("ghp_9xQm2Lp7Kd4Rb8Tn1Vw6Yc3"); } catch {}
+  toast("Copied · clears in 30 s");
+  vclr.classList.remove("run");
+  void vclr.offsetWidth;
+  const t0 = Date.now();
+  clearInterval(clrInt);
+  if (!REDUCED) vclr.classList.add("run"); else vclr.classList.remove("run");
+  clrInt = setInterval(() => {
+    const left = Math.max(0, 30 - Math.floor((Date.now() - t0) / 1000));
+    vclrT.textContent = "Clears in " + left + " s";
+    if (left === 0) clearInterval(clrInt);
+  }, 500);
+});
+
+/* ciphertext scramble */
+const FINAL = '{"iv":"a71b…e04c","data":"3c9f…f2ab","aad":["cipher-entry",1,"…","…","password",1]}';
+const scrambleEl = document.getElementById("vscramble");
+const HEX = "0123456789abcdef…";
+function scramble() {
+  if (REDUCED) { scrambleEl.textContent = FINAL; return; }
+  const t0 = Date.now(), dur = 1100;
+  (function frame() {
+    const p = (Date.now() - t0) / dur;
+    if (p >= 1) { scrambleEl.textContent = FINAL; return; }
+    let out = "";
+    for (let i = 0; i < FINAL.length; i++) {
+      const ch = FINAL[i];
+      out += /[a-z0-9…]/.test(ch) && Math.random() > p ? HEX[(Math.random() * HEX.length) | 0] : ch;
+    }
+    scrambleEl.textContent = out;
+    requestAnimationFrame(frame);
+  })();
+}
+scramble();
+
+/* server-sees table */
+const SEES = [
+  ["Entry title", "GitHub Production", "opaque ciphertext", 1],
+  ["Password", "••••••••••••••••", "opaque ciphertext", 1],
+  ["File bytes", "passport-scan.pdf · 2.4 MB", "encrypted blob · padded size", 1],
+  ["Vault key", "in memory, this tab only", "never transmitted", 0],
+  ["Entry type", "password", "password", 0],
+  ["Timestamps", "edited 2 h ago", "edited 2 h ago", 0],
+];
+document.getElementById("seestable").innerHTML =
+  `<div><span class="hd"></span><span class="hd">On your device</span><span class="hd">On the server</span></div>` +
+  SEES.map(([k, you, srv, op]) => `<div><span class="hd">${k}</span><span class="you">${you}</span><span class="srv${op ? " opaque" : ""}">${srv}</span></div>`).join("");
+
+/* generator tick */
+const GEN = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#%&*+-=?";
+const genout = document.getElementById("genout");
+function regen() {
+  let s = "";
+  for (let i = 0; i < 16; i++) s += GEN[(Math.random() * GEN.length) | 0];
+  genout.innerHTML = s.slice(0, 12) + "<span>" + s.slice(12) + "</span>";
+}
+if (!REDUCED) setInterval(regen, 2600);
+
+/* lock countdown */
+const locknum = document.getElementById("locknum");
+let lockSecs = 300;
+if (!REDUCED) setInterval(() => {
+  lockSecs = lockSecs <= 0 ? 300 : lockSecs - 1;
+  const m = String(Math.floor(lockSecs / 60)).padStart(2, "0");
+  const s = String(lockSecs % 60).padStart(2, "0");
+  locknum.innerHTML = m + "<small>:" + s + "</small>";
+}, 1000);
+
+/* crypto stepper */
+const STEPS = [
+  { t: "Setup — the key is born here", p: "Your browser draws 256 random bits: the vault key. Argon2id stretches your master password into a wrapping key, and the vault key is sealed under it with AES-256-GCM. Then the browser forgets the raw bytes.", rows: [["KDF", "argon2id · m 65536 KiB · t 3 · p 1"], ["Floor / ceiling", "m ≥ 64 MiB · t ≥ 3 · p ≥ 1 / m ≤ 1 GiB · t ≤ 10 · p ≤ 4"], ["Recovery wrap", "HKDF-SHA256 from a 256-bit key"], ["A wrong password", "fails the GCM tag check — no verifier stored"]] },
+  { t: "Unlock — stretch, unwrap, forget", p: "The same Argon2id parameters stretch your password again. If the tag verifies, the session holds a non-extractable key for encrypt and decrypt only. The password itself is never stored.", rows: [["Session key", "non-extractable CryptoKey"], ["Re-wrap path", "short-lived extractable copy, dropped after use"], ["Password", "never sent, never stored"], ["Ciphertext bound to", "entry id · user id · type · key version"]] },
+  { t: "Recover — re-wrap, never re-encrypt", p: "The recovery key re-wraps the same vault key. Entries and files are untouched, and a fresh recovery key is issued in the same step.", rows: [["Changes", "two wrapped copies of one key"], ["Entries", "byte-identical, untouched"], ["Old recovery key", "destroyed in the same request"], ["Account reset", "cannot do this — separate password"]] },
+  { t: "Export — a vault that outlives the server", p: "Every entry and blob is re-encrypted in the browser under its own passphrase, with account-free AAD, into an uncompressed .cipher archive. Import verifies everything before it writes a single row.", rows: [["Export KDF", "argon2id · m 262144 KiB · t 4 · p 1"], ["Passphrase", "≥ 16 chars · zxcvbn ≥ 3 · never stored"], ["AAD", '["cipher-export-manifest", 1] — portable'], ["Import", "verify phase, then batched atomic commit"]] },
+];
+const panels = document.getElementById("steppanels");
+const tabBtns = [...document.querySelectorAll("[data-step]")];
+function paintStep(i) {
+  tabBtns.forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.step === i)));
+  const s = STEPS[i];
+  panels.innerHTML = `<div class="step-panel"><h3>${s.t}</h3><p>${s.p}</p><div class="params">${s.rows.map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join("")}</div></div>`;
+}
+tabBtns.forEach((b) => b.addEventListener("click", () => paintStep(+b.dataset.step)));
+paintStep(0);
+
+/* faq */
+const FAQ = [
+  ["What if I forget my master password?", "Use the recovery key: it re-wraps the vault key and issues you a fresh key. If the recovery key is gone too, the vault is gone. There is no back door, and no support ticket that can change that."],
+  ["What if the database is wiped?", "Restore a .cipher export into any empty vault. A raw database snapshot alone cannot work — ciphertext is bound to the entry id and account id, so re-inserted rows would never decrypt."],
+  ["Can the people running the server read my passwords?", "No. They see entry types, timestamps and padded sizes — the table above. Titles, usernames, notes and file bytes are ciphertext they have no key for."],
+  ["Why is one file capped at 25 MB?", "Files use single-shot AES-GCM, encrypted in the browser in one pass. Chunked streaming for larger files is on the roadmap, not in the vault."],
+  ["What happens when I press lock?", "The vault key is dropped, decrypted entries, the search index, all form state and the query cache are cleared, and the tree remounts. Clipboard copies clear after 30 seconds if the tab still holds them."],
+  ["How do I delete my account?", "By hand, for now: this is a single-user vault and there is no self-service deletion. Remove the database row, then delete the storage prefix for that account."],
+];
+const faqEl = document.getElementById("faq");
+faqEl.innerHTML = FAQ.map(([q, a], i) =>
+  `<div class="faq-item"><button aria-expanded="${i === 0}" data-faq="${i}"><span>${q}</span><span class="pm">+</span></button><div class="ans"><p>${a}</p></div></div>`
+).join("");
+function sizeAns(item, open) {
+  const ans = item.querySelector(".ans");
+  ans.style.maxHeight = open ? ans.scrollHeight + "px" : "0px";
+}
+faqEl.querySelectorAll(".faq-item").forEach((item, i) => {
+  sizeAns(item, i === 0);
+  item.querySelector("button").addEventListener("click", () => {
+    const btn = item.querySelector("button");
+    const open = btn.getAttribute("aria-expanded") === "true";
+    faqEl.querySelectorAll(".faq-item").forEach((o) => { o.querySelector("button").setAttribute("aria-expanded", "false"); sizeAns(o, false); });
+    btn.setAttribute("aria-expanded", String(!open));
+    sizeAns(item, !open);
+  });
+});
+addEventListener("resize", () => faqEl.querySelectorAll(".faq-item").forEach((o) => { if (o.querySelector("button").getAttribute("aria-expanded") === "true") sizeAns(o, true); }));
+
+document.getElementById("yr").textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

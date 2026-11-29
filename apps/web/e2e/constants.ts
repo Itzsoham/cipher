@@ -18,6 +18,8 @@ export const users = {
   vaultFiles: `vault-files@${E2E_DOMAIN}`,
   backupUserA: `backup-a@${E2E_DOMAIN}`,
   backupUserB: `backup-b@${E2E_DOMAIN}`,
+  clipboard: `clipboard@${E2E_DOMAIN}`,
+  clipboardOverwrite: `clipboard-overwrite@${E2E_DOMAIN}`,
 }
 
 export const E2E_ALLOWLIST = [
@@ -32,6 +34,8 @@ export const E2E_ALLOWLIST = [
   users.vaultFiles,
   users.backupUserA,
   users.backupUserB,
+  users.clipboard,
+  users.clipboardOverwrite,
 ]
 
 export const PASSWORD = "correct-horse-battery-1"
