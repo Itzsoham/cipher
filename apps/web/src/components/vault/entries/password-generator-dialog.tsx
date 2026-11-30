@@ -7,7 +7,6 @@ import {
   generatePassword,
 } from "@/lib/vault/password-generator"
 import { evaluatePasswordStrength } from "@/lib/vault/password-strength"
-import { Button } from "@cipher/ui/components/button"
 import {
   Dialog,
   DialogContent,
@@ -16,9 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@cipher/ui/components/dialog"
-import { Input } from "@cipher/ui/components/input"
-import { Label } from "@cipher/ui/components/label"
-import { Check, Copy, RefreshCw, Wand2 } from "lucide-react"
+import { Check, Copy, RefreshCw } from "lucide-react"
 
 interface PasswordGeneratorDialogProps {
   open: boolean
@@ -106,34 +103,25 @@ export function PasswordGeneratorDialog({
     onOpenChange(false)
   }
 
-  const strengthColor = [
-    "bg-destructive",
-    "bg-orange-500",
-    "bg-yellow-500",
-    "bg-emerald-500",
-    "bg-emerald-600",
-  ][strength.score] ?? "bg-muted"
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Wand2 className="size-5 text-primary" />
-            Password Generator
-          </DialogTitle>
-          <DialogDescription>
-            Cryptographically secure, unbiased generation using local WebCrypto entropy.
+        <DialogHeader className="border-b-2 border-[var(--line)] pb-3">
+          <DialogTitle>Password Generator</DialogTitle>
+          <DialogDescription className="font-mono text-[10px] tracking-[.08em] uppercase text-[var(--ink-3)]">
+            Unbiased generation · WebCrypto getRandomValues
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="space-y-4 py-1">
           {/* Mode Tabs */}
-          <div className="flex rounded-lg bg-muted p-1 text-xs">
+          <div className="grid grid-cols-2 border border-[var(--hair)]">
             <button
               type="button"
-              className={`flex-1 rounded-md py-1.5 font-medium transition-colors ${
-                mode === "characters" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
+              className={`border-r border-[var(--hair)] py-2 font-mono text-[9.5px] tracking-[.12em] uppercase transition-colors ${
+                mode === "characters"
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "text-[var(--ink-2)] hover:bg-[var(--surface)]"
               }`}
               onClick={() => setMode("characters")}
             >
@@ -141,8 +129,10 @@ export function PasswordGeneratorDialog({
             </button>
             <button
               type="button"
-              className={`flex-1 rounded-md py-1.5 font-medium transition-colors ${
-                mode === "passphrase" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
+              className={`py-2 font-mono text-[9.5px] tracking-[.12em] uppercase transition-colors ${
+                mode === "passphrase"
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "text-[var(--ink-2)] hover:bg-[var(--surface)]"
               }`}
               onClick={() => setMode("passphrase")}
             >
@@ -152,60 +142,70 @@ export function PasswordGeneratorDialog({
 
           {/* Generated Result Display */}
           <div className="space-y-2">
-            <div className="relative">
-              <Input
+            <div className="flex items-stretch border border-[var(--ink)] bg-[var(--well)]">
+              <input
                 readOnly
                 value={generatedPassword}
                 spellCheck={false}
                 autoComplete="off"
-                className="font-mono text-base pr-20 select-all"
+                className="min-w-0 flex-1 bg-transparent px-3 py-2.5 font-mono text-[13px] text-[var(--ink)] outline-none select-all"
               />
-              <div className="absolute right-1 top-1 flex items-center gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  onClick={handleRegenerate}
-                  title="Generate new"
-                >
-                  <RefreshCw className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  onClick={handleCopy}
-                  title="Copy to clipboard"
-                >
-                  {hasCopied ? <Check className="size-4 text-emerald-500" /> : <Copy className="size-4" />}
-                </Button>
-              </div>
+              <button
+                type="button"
+                className="border-l border-[var(--hair)] px-2.5 text-[var(--ink-2)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+                onClick={handleRegenerate}
+                title="Generate new"
+              >
+                <RefreshCw className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                className="border-l border-[var(--hair)] px-2.5 text-[var(--ink-2)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                onClick={handleCopy}
+                title="Copy to clipboard"
+              >
+                {hasCopied ? (
+                  <Check className="size-3.5" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
+              </button>
             </div>
 
             {/* Strength Meter Bar */}
-            <div className="space-y-1">
-              <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className={`h-full transition-all duration-300 ${strengthColor}`}
-                  style={{ width: `${Math.max(10, ((strength.score + 1) / 5) * 100)}%` }}
-                />
+            <div>
+              <div className="cl-meter">
+                {[0, 1, 2, 3].map((level) => (
+                  <i
+                    key={level}
+                    data-on={
+                      strength.score > level
+                        ? strength.score >= 3
+                          ? "1"
+                          : "2"
+                        : undefined
+                    }
+                  />
+                ))}
               </div>
-              <div className="flex justify-between text-[11px] text-muted-foreground">
+              <div className="mt-1.5 flex justify-between font-mono text-[9.5px] tracking-[.06em] uppercase text-[var(--ink-3)]">
                 <span>Strength score: {strength.score} / 4</span>
-                {strength.warning && <span className="text-destructive">{strength.warning}</span>}
+                {strength.warning && (
+                  <span className="text-[var(--accent-text)]">
+                    {strength.warning}
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
           {/* Controls */}
           {mode === "characters" ? (
-            <div className="space-y-3 pt-2">
+            <div className="space-y-3 border-t border-[var(--hair)] pt-3">
               <div className="flex items-center justify-between">
-                <Label htmlFor="length-slider" className="text-xs">
+                <label htmlFor="length-slider" className="cl-label mb-0">
                   Length: {length} characters
-                </Label>
+                </label>
               </div>
               <input
                 id="length-slider"
@@ -214,63 +214,63 @@ export function PasswordGeneratorDialog({
                 max="64"
                 value={length}
                 onChange={(e) => setLength(parseInt(e.target.value, 10))}
-                className="w-full accent-primary"
+                className="w-full accent-[var(--ink)]"
               />
 
-              <div className="grid grid-cols-2 gap-2 pt-2 text-xs">
-                <label className="flex items-center gap-2 cursor-pointer">
+              <div className="grid grid-cols-2 gap-2.5 pt-1 font-mono text-[10px] tracking-[.04em] text-[var(--ink-2)]">
+                <label className="flex cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
                     checked={useUpper}
                     onChange={(e) => setUseUpper(e.target.checked)}
-                    className="rounded accent-primary"
+                    className="accent-[var(--ink)]"
                   />
                   Uppercase (A-Z)
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="flex cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
                     checked={useLower}
                     onChange={(e) => setUseLower(e.target.checked)}
-                    className="rounded accent-primary"
+                    className="accent-[var(--ink)]"
                   />
                   Lowercase (a-z)
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="flex cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
                     checked={useNumbers}
                     onChange={(e) => setUseNumbers(e.target.checked)}
-                    className="rounded accent-primary"
+                    className="accent-[var(--ink)]"
                   />
                   Numbers (0-9)
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="flex cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
                     checked={useSymbols}
                     onChange={(e) => setUseSymbols(e.target.checked)}
-                    className="rounded accent-primary"
+                    className="accent-[var(--ink)]"
                   />
                   Symbols (!@#$)
                 </label>
-                <label className="flex items-center gap-2 col-span-2 cursor-pointer">
+                <label className="col-span-2 flex cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
                     checked={avoidAmbiguous}
                     onChange={(e) => setAvoidAmbiguous(e.target.checked)}
-                    className="rounded accent-primary"
+                    className="accent-[var(--ink)]"
                   />
                   Avoid ambiguous characters (0, O, 1, l, I)
                 </label>
               </div>
             </div>
           ) : (
-            <div className="space-y-3 pt-2">
+            <div className="space-y-3 border-t border-[var(--hair)] pt-3">
               <div className="flex items-center justify-between">
-                <Label htmlFor="words-slider" className="text-xs">
+                <label htmlFor="words-slider" className="cl-label mb-0">
                   Word count: {wordCount} words (~{wordCount * 10} bits entropy)
-                </Label>
+                </label>
               </div>
               <input
                 id="words-slider"
@@ -279,38 +279,38 @@ export function PasswordGeneratorDialog({
                 max="12"
                 value={wordCount}
                 onChange={(e) => setWordCount(parseInt(e.target.value, 10))}
-                className="w-full accent-primary"
+                className="w-full accent-[var(--ink)]"
               />
 
-              <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
+              <div className="grid grid-cols-2 gap-3 pt-1 font-mono text-[10px] tracking-[.04em] text-[var(--ink-2)]">
                 <div>
-                  <Label htmlFor="separator-input" className="text-xs">
+                  <label htmlFor="separator-input" className="cl-label">
                     Separator
-                  </Label>
-                  <Input
+                  </label>
+                  <input
                     id="separator-input"
                     value={separator}
                     maxLength={3}
                     onChange={(e) => setSeparator(e.target.value)}
-                    className="h-8 mt-1"
+                    className="cl-input py-1.5"
                   />
                 </div>
-                <div className="space-y-2 pt-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
+                <div className="space-y-2.5 pt-5">
+                  <label className="flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       checked={capitalize}
                       onChange={(e) => setCapitalize(e.target.checked)}
-                      className="rounded accent-primary"
+                      className="accent-[var(--ink)]"
                     />
                     Capitalize words
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       checked={includeNumber}
                       onChange={(e) => setIncludeNumber(e.target.checked)}
-                      className="rounded accent-primary"
+                      className="accent-[var(--ink)]"
                     />
                     Append number
                   </label>
@@ -320,14 +320,22 @@ export function PasswordGeneratorDialog({
           )}
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="gap-2 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="border border-[var(--ink)] px-4 py-2 font-mono text-[10px] tracking-[.16em] uppercase transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+          >
             Close
-          </Button>
+          </button>
           {onSelectPassword && (
-            <Button type="button" onClick={handleApply}>
+            <button
+              type="button"
+              onClick={handleApply}
+              className="bg-[var(--ink)] px-4 py-2 font-mono text-[10px] tracking-[.16em] uppercase text-[var(--paper)] transition-colors hover:bg-[var(--accent)]"
+            >
               Use Password
-            </Button>
+            </button>
           )}
         </DialogFooter>
       </DialogContent>

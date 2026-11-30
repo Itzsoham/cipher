@@ -30,20 +30,27 @@ export function VaultView({ user }: VaultViewProps) {
   }
 
   if (status === "uninitialized") {
-    return <SetupWizard user={user} />
+    return (
+      <div className="flex min-h-[calc(100svh-60px)] items-center justify-center bg-[var(--surface)] px-4 py-6">
+        <SetupWizard user={user} />
+      </div>
+    )
   }
 
   if (status === "locked") {
-    if (showRecovery) {
-      return (
-        <RecoveryWizard
-          user={user}
-          onCancel={() => setShowRecovery(false)}
-          onComplete={() => setShowRecovery(false)}
-        />
-      )
-    }
-    return <UnlockModal onSwitchToRecovery={() => setShowRecovery(true)} />
+    return (
+      <div className="flex min-h-[calc(100svh-60px)] items-center justify-center bg-[var(--surface)] px-4 py-6">
+        {showRecovery ? (
+          <RecoveryWizard
+            user={user}
+            onCancel={() => setShowRecovery(false)}
+            onComplete={() => setShowRecovery(false)}
+          />
+        ) : (
+          <UnlockModal onSwitchToRecovery={() => setShowRecovery(true)} />
+        )}
+      </div>
+    )
   }
 
   if (sessionVK) {

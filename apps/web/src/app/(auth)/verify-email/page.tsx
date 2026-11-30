@@ -35,7 +35,7 @@ export default async function VerifyEmailPage({
         </div>
 
         {address && (
-          <div className="max-w-[460px]">
+          <div>
             <ResendVerification email={address} />
           </div>
         )}
