@@ -369,5 +369,25 @@ function initializeStorage(): StorageDriver {
   return new LocalStorageDriver()
 }
 
-export const storage = initializeStorage()
+let cachedStorage: StorageDriver | null = null
+
+function getStorage(): StorageDriver {
+  if (!cachedStorage) {
+    cachedStorage = initializeStorage()
+  }
+  return cachedStorage
+}
+
+// Lazy proxy so Next.js build-time page data collection does not require
+// runtime storage env vars, while still failing fast on the first request.
+export const storage: StorageDriver = new Proxy({} as StorageDriver, {
+  get(_target, prop) {
+    const instance = getStorage()
+    const value = Reflect.get(instance, prop, instance)
+    return typeof value === "function" ? value.bind(instance) : value
+  },
+  getPrototypeOf() {
+    return Object.getPrototypeOf(getStorage())
+  },
+})
 export { LocalStorageDriver }
