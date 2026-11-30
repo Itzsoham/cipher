@@ -106,7 +106,8 @@ test.describe("Vault Entries & Zero-Knowledge (Phase 4)", () => {
     await expect(page.getByText("Secure note created successfully")).toBeVisible()
     await expect(page.getByRole("heading", { name: "Recovery Seeds Backup" })).toBeVisible()
 
-    // 6. In-Memory Search
+    // 6. In-Memory Search (via Header Search Modal)
+    await page.getByRole("button", { name: "Search vault" }).click()
     const searchInput = page.getByPlaceholder("Search titles, usernames, notes...")
     await searchInput.fill("GitHub")
     await expect(page.getByRole("button", { name: /GitHub Production/ })).toBeVisible()
@@ -120,7 +121,7 @@ test.describe("Vault Entries & Zero-Knowledge (Phase 4)", () => {
     await expect(page.getByRole("button", { name: /GitHub Production/ })).toBeVisible()
     await expect(page.getByRole("button", { name: /Recovery Seeds Backup/ })).toBeVisible()
 
-    // 7. Password Reveal & Detail View
+    // 7. Password Reveal & Detail View (click search result to select and close modal)
     await page.getByRole("button", { name: /GitHub Production/ }).click()
     await expect(page.getByText("••••••••••••••••")).toBeVisible()
 
@@ -138,7 +139,10 @@ test.describe("Vault Entries & Zero-Knowledge (Phase 4)", () => {
     await expect(page.getByText("Entry updated successfully")).toBeVisible()
     await expect(page.getByRole("heading", { name: "GitHub Production Updated" })).toBeVisible()
 
-    // 9. Delete Entry
+    // 9. Delete Entry (switch filter to All so the Secure Note is visible, then close filter rail)
+    await page.getByRole("button", { name: "Toggle filters" }).click()
+    await page.getByRole("button", { name: /^All\b/ }).click()
+    await page.getByRole("button", { name: "Toggle filters" }).click()
     await page.getByRole("button", { name: /Recovery Seeds Backup/ }).click()
     await page.getByRole("button", { name: "Delete" }).first().click()
     await expect(page.getByRole("heading", { name: "Delete Entry" })).toBeVisible()

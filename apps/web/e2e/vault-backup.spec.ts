@@ -168,7 +168,9 @@ test.describe("Vault Backup, Export & Disaster Recovery (Phase 6)", () => {
       page.getByText("SuperVaultRecoveryPass42!")
     ).toBeVisible()
 
-    // Verify file entry decrypts and is present
+    // Verify file entry decrypts and is present (switch filter to All)
+    await page.getByRole("button", { name: "Toggle filters" }).click()
+    await page.getByRole("button", { name: /^All\b/ }).click()
     const restoredFileBtn = page.getByRole("button", { name: /e2e-backup-source\.txt/ })
     await expect(restoredFileBtn).toBeVisible({ timeout: 15_000 })
     await restoredFileBtn.click()
