@@ -55,7 +55,8 @@ function EntryDialogForm({
   entryToEdit?: DecryptedVaultEntry | null
   onOpenChange: (open: boolean) => void
 }) {
-  const { addEntry, addFileEntry, editEntry, vk, userId } = useEntries()
+  const { addEntry, addFileEntry, editEntry, titleCategories, vk, userId } =
+    useEntries()
   const isEditing = Boolean(entryToEdit)
 
   const [type, setType] = React.useState<EntryType>(() => {
@@ -128,6 +129,41 @@ function EntryDialogForm({
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [generatorOpen, setGeneratorOpen] = React.useState(false)
   const [urlError, setUrlError] = React.useState<string | null>(null)
+  const [titleDropdownOpen, setTitleDropdownOpen] = React.useState(false)
+  const titleBoxRef = React.useRef<HTMLDivElement>(null)
+
+  React.useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (
+        titleBoxRef.current &&
+        !titleBoxRef.current.contains(e.target as Node)
+      ) {
+        setTitleDropdownOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleOutside)
+    return () => document.removeEventListener("mousedown", handleOutside)
+  }, [])
+
+  const matchingCategories = React.useMemo(() => {
+    const q = title.trim().toLowerCase()
+    if (!q) return titleCategories
+    return titleCategories.filter((c) => c.title.toLowerCase().includes(q))
+  }, [title, titleCategories])
+
+  const hasExactCategory = React.useMemo(() => {
+    const q = title.trim().toLowerCase()
+    return q.length > 0 && titleCategories.some((c) => c.title.toLowerCase() === q)
+  }, [title, titleCategories])
+
+  const handleSelectCategory = (cat: { title: string; url?: string }) => {
+    setTitle(cat.title)
+    if (type === "password" && cat.url) {
+      setUrl(cat.url)
+      setUrlError(null)
+    }
+    setTitleDropdownOpen(false)
+  }
 
   const handleFileChange = (file: File | null) => {
     setFileError(null)
@@ -158,6 +194,14 @@ function EntryDialogForm({
     setCustomFields((prev) => [
       ...prev,
       { name: "", value: "", type: "text" },
+    ])
+  }
+
+  const handleAddAccountPair = () => {
+    setCustomFields((prev) => [
+      ...prev,
+      { name: "Email / Username", value: "", type: "text" },
+      { name: "Password", value: "", type: "hidden" },
     ])
   }
 
@@ -270,59 +314,64 @@ function EntryDialogForm({
 
   return (
     <>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>
-              {isEditing ? "Edit Vault Entry" : "New Vault Entry"}
-            </DialogTitle>
-            <DialogDescription>
-              Zero-knowledge encrypted client-side using your Vault Key.
-            </DialogDescription>
+          <DialogHeader className="border-b-2 border-[var(--line)] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 pr-6">
+              <div>
+                <DialogTitle>
+                  {isEditing ? "Edit Vault Entry" : "New Vault Entry"}
+                </DialogTitle>
+                <DialogDescription className="mt-1 font-mono text-[10px] tracking-[.08em] uppercase text-[var(--ink-3)]">
+                  Zero-knowledge encrypted client-side using your Vault Key.
+                </DialogDescription>
+              </div>
+
+              {/* Type Selector in Header */}
+              {!isEditing && (
+                <div className="inline-flex border border-[var(--ink)]">
+                  <button
+                    type="button"
+                    className={`flex items-center gap-1.5 border-r border-[var(--hair)] px-3 py-1.5 font-mono text-[9.5px] tracking-[.12em] uppercase transition-colors ${
+                      type === "password"
+                        ? "bg-[var(--ink)] text-[var(--paper)]"
+                        : "text-[var(--ink-2)] hover:bg-[var(--surface)]"
+                    }`}
+                    onClick={() => setType("password")}
+                  >
+                    <KeyRound className="size-3" />
+                    Password
+                  </button>
+                  <button
+                    type="button"
+                    className={`flex items-center gap-1.5 border-r border-[var(--hair)] px-3 py-1.5 font-mono text-[9.5px] tracking-[.12em] uppercase transition-colors ${
+                      type === "secure_note"
+                        ? "bg-[var(--ink)] text-[var(--paper)]"
+                        : "text-[var(--ink-2)] hover:bg-[var(--surface)]"
+                    }`}
+                    onClick={() => setType("secure_note")}
+                  >
+                    <StickyNote className="size-3" />
+                    Secure Note
+                  </button>
+                  <button
+                    type="button"
+                    className={`flex items-center gap-1.5 px-3 py-1.5 font-mono text-[9.5px] tracking-[.12em] uppercase transition-colors ${
+                      type === "file"
+                        ? "bg-[var(--ink)] text-[var(--paper)]"
+                        : "text-[var(--ink-2)] hover:bg-[var(--surface)]"
+                    }`}
+                    onClick={() => setType("file")}
+                  >
+                    <FileText className="size-3" />
+                    File
+                  </button>
+                </div>
+              )}
+            </div>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
-            {/* Type Selector (only for new entry) */}
-            {!isEditing && (
-              <div className="flex rounded-lg bg-muted p-1 text-xs">
-                <button
-                  type="button"
-                  className={`flex-1 flex items-center justify-center gap-2 rounded-md py-1.5 font-medium transition-colors ${
-                    type === "password"
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground"
-                  }`}
-                  onClick={() => setType("password")}
-                >
-                  <KeyRound className="size-3.5" />
-                  Password
-                </button>
-                <button
-                  type="button"
-                  className={`flex-1 flex items-center justify-center gap-2 rounded-md py-1.5 font-medium transition-colors ${
-                    type === "secure_note"
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground"
-                  }`}
-                  onClick={() => setType("secure_note")}
-                >
-                  <StickyNote className="size-3.5" />
-                  Secure Note
-                </button>
-                <button
-                  type="button"
-                  className={`flex-1 flex items-center justify-center gap-2 rounded-md py-1.5 font-medium transition-colors ${
-                    type === "file"
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground"
-                  }`}
-                  onClick={() => setType("file")}
-                >
-                  <FileText className="size-3.5" />
-                  File
-                </button>
-              </div>
-            )}
 
             {/* File Upload Specific Section */}
             {type === "file" ? (
@@ -425,68 +474,134 @@ function EntryDialogForm({
             ) : (
               /* Password and Secure Note Fields */
               <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="entry-title">Title *</Label>
-                  <Input
-                    id="entry-title"
-                    required
-                    placeholder={type === "password" ? "e.g. GitHub, Google" : "e.g. Recovery seed, WiFi codes"}
-                    value={title}
-                    spellCheck={false}
-                    autoComplete="off"
-                    onChange={(e) => setTitle(e.target.value)}
-                  />
+                <div className="space-y-1.5" ref={titleBoxRef}>
+                  <Label htmlFor="entry-title">
+                    Title / Category *
+                  </Label>
+                  <div className="relative">
+                    <div className="flex items-stretch">
+                      <Input
+                        id="entry-title"
+                        required
+                        placeholder={
+                          type === "password"
+                            ? "Select or type category (e.g. GitHub, Google)"
+                            : "e.g. Recovery seed, WiFi codes"
+                        }
+                        value={title}
+                        spellCheck={false}
+                        autoComplete="off"
+                        onFocus={() => setTitleDropdownOpen(true)}
+                        onChange={(e) => {
+                          setTitle(e.target.value)
+                          setTitleDropdownOpen(true)
+                        }}
+                        className="pr-8"
+                      />
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        aria-label="Toggle category dropdown"
+                        onClick={() => setTitleDropdownOpen((o) => !o)}
+                        className="absolute top-0 right-0 flex h-full items-center border-l border-[var(--hair)] px-2.5 font-mono text-[10px] text-[var(--ink-3)] hover:text-[var(--ink)]"
+                      >
+                        ▾
+                      </button>
+                    </div>
+
+                    {titleDropdownOpen &&
+                      (matchingCategories.length > 0 ||
+                        (title.trim().length > 0 && !hasExactCategory)) && (
+                        <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto border border-[var(--ink)] bg-[var(--paper)]">
+                          {matchingCategories.map((cat) => (
+                            <button
+                              key={cat.title}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault()
+                                handleSelectCategory(cat)
+                              }}
+                              className="flex w-full items-center justify-between gap-2 border-b border-[var(--hair)] px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                            >
+                              <span className="truncate text-[12.5px] font-semibold">
+                                {cat.title}
+                              </span>
+                              <span className="shrink-0 font-mono text-[9px] tracking-[.08em] uppercase text-[var(--ink-3)]">
+                                {cat.url
+                                  ? cat.url.replace(/^https?:\/\//, "")
+                                  : `${cat.count} ${cat.count === 1 ? "entry" : "entries"}`}
+                              </span>
+                            </button>
+                          ))}
+                          {title.trim().length > 0 && !hasExactCategory && (
+                            <button
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault()
+                                setTitleDropdownOpen(false)
+                              }}
+                              className="flex w-full items-center justify-between gap-2 bg-[var(--surface)] px-3 py-2 text-left font-mono text-[10px] tracking-[.08em] uppercase text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                            >
+                              <span>+ Create &ldquo;{title.trim()}&rdquo;</span>
+                              <span className="text-[8.5px] text-[var(--ink-3)]">
+                                New
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                  </div>
                 </div>
 
                 {type === "password" ? (
                   <>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="entry-username">Username or Email</Label>
-                      <Input
-                        id="entry-username"
-                        placeholder="user@example.com"
-                        value={username}
-                        spellCheck={false}
-                        autoComplete="off"
-                        onChange={(e) => setUsername(e.target.value)}
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="entry-password">Password</Label>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 gap-1 px-1.5 text-xs text-primary hover:text-primary"
-                          onClick={() => setGeneratorOpen(true)}
-                        >
-                          <Wand2 className="size-3" /> Generate
-                        </Button>
-                      </div>
-                      <div className="relative">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="entry-username">Username or Email</Label>
                         <Input
-                          id="entry-password"
-                          type={showPassword ? "text" : "password"}
-                          placeholder="Password"
-                          value={password}
+                          id="entry-username"
+                          placeholder="user@example.com"
+                          value={username}
                           spellCheck={false}
-                          autoComplete="new-password"
-                          onChange={(e) => setPassword(e.target.value)}
-                          className="pr-10 font-mono"
+                          autoComplete="off"
+                          onChange={(e) => setUsername(e.target.value)}
                         />
-                        <button
-                          type="button"
-                          className="absolute top-2.5 right-2.5 text-muted-foreground hover:text-foreground"
-                          onClick={() => setShowPassword((prev) => !prev)}
-                        >
-                          {showPassword ? (
-                            <EyeOff className="size-4" />
-                          ) : (
-                            <Eye className="size-4" />
-                          )}
-                        </button>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <Label htmlFor="entry-password">Password</Label>
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 font-mono text-[9.5px] tracking-[.1em] uppercase text-[var(--ink-2)] hover:text-[var(--ink)]"
+                            onClick={() => setGeneratorOpen(true)}
+                          >
+                            <Wand2 className="size-3" /> Generate
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <Input
+                            id="entry-password"
+                            type={showPassword ? "text" : "password"}
+                            placeholder="Password"
+                            value={password}
+                            spellCheck={false}
+                            autoComplete="new-password"
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="pr-10 font-mono"
+                          />
+                          <button
+                            type="button"
+                            className="absolute top-2.5 right-2.5 text-[var(--ink-3)] hover:text-[var(--ink)]"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                          >
+                            {showPassword ? (
+                              <EyeOff className="size-4" />
+                            ) : (
+                              <Eye className="size-4" />
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -502,7 +617,7 @@ function EntryDialogForm({
                         onChange={(e) => handleUrlChange(e.target.value)}
                       />
                       {urlError && (
-                        <p className="text-xs text-destructive">{urlError}</p>
+                        <p className="text-xs text-[var(--accent-text)]">{urlError}</p>
                       )}
                     </div>
 
@@ -510,13 +625,13 @@ function EntryDialogForm({
                       <Label htmlFor="entry-notes">Notes</Label>
                       <textarea
                         id="entry-notes"
-                        rows={3}
+                        rows={2}
                         placeholder="Additional secret details, security questions..."
                         value={notes}
                         spellCheck={false}
                         autoComplete="off"
                         onChange={(e) => setNotes(e.target.value)}
-                        className="w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="w-full border border-[var(--ink)] bg-[var(--well)] px-3 py-2 font-mono text-[12.5px] text-[var(--ink)] focus:outline-2 focus:outline-[var(--ink)]"
                       />
                     </div>
                   </>
@@ -539,20 +654,31 @@ function EntryDialogForm({
               </>
             )}
 
-            {/* Custom Fields (for passwords and notes) */}
+            {/* Custom Fields (for passwords, additional accounts, and notes) */}
             {type !== "file" && (
-              <div className="space-y-2 border-t pt-3">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs">Custom Fields</Label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-6 gap-1 px-2 text-xs"
-                    onClick={handleAddCustomField}
-                  >
-                    <Plus className="size-3" /> Add Field
-                  </Button>
+              <div className="space-y-2.5 border-t border-[var(--hair)] pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="font-mono text-[9.5px] tracking-[.14em] uppercase text-[var(--ink-3)]">
+                    Additional Accounts &amp; Custom Fields
+                  </Label>
+                  <div className="flex items-center gap-1.5">
+                    {type === "password" && (
+                      <button
+                        type="button"
+                        onClick={handleAddAccountPair}
+                        className="inline-flex items-center gap-1 border border-[var(--ink)] px-2.5 py-1 font-mono text-[9.5px] tracking-[.1em] uppercase transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                      >
+                        <Plus className="size-3" /> Add Account
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleAddCustomField}
+                      className="inline-flex items-center gap-1 border border-[var(--hair)] px-2.5 py-1 font-mono text-[9.5px] tracking-[.1em] uppercase text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                    >
+                      <Plus className="size-3" /> Add Field
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">

@@ -3,6 +3,7 @@ import Link from "next/link"
 import { requireSession } from "@/lib/session"
 import { VaultProvider } from "@/contexts/vault-context"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { HeaderSearchButton } from "@/components/vault/header-search-button"
 
 import { SignOutButton } from "./sign-out-button"
 
@@ -54,6 +55,7 @@ export default async function AppLayout({
           </nav>
 
           <div className="flex items-center gap-3">
+            <HeaderSearchButton />
             <span
               className="hidden font-mono text-[10px] tracking-[.08em] text-[var(--ink-3)] sm:inline"
               data-testid="account-email"

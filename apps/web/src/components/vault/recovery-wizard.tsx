@@ -433,9 +433,18 @@ export function RecoveryWizard({
                       />
                     ))}
                   </div>
-                  <p className={`cl-help${strength.score < 3 ? " warn" : ""}`}>
-                    {strength.score >= 3 ? "Strong" : "Weak"} (Score{" "}
-                    {strength.score}/4)
+                  <p className={`cl-help${strength.score < 3 || newPassword.length < 12 ? " warn" : ""}`}>
+                    {strength.score === 0 && "Very Weak"}
+                    {strength.score === 1 && "Weak"}
+                    {strength.score === 2 && "Fair"}
+                    {strength.score === 3 && "Strong"}
+                    {strength.score === 4 && "Very Strong"}
+                    {" · zxcvbn score " + strength.score + " of 4"}
+                    {newPassword.length < 12
+                      ? " — Minimum 12 characters required."
+                      : strength.score < 3
+                        ? ` — Minimum score of 3 required. ${strength.warning || "Use a longer passphrase with varied words."}`
+                        : ""}
                   </p>
                 </div>
               )}
@@ -453,6 +462,9 @@ export function RecoveryWizard({
                 onChange={(e) => setConfirmNewPassword(e.target.value)}
                 placeholder="Confirm new master password"
               />
+              {confirmNewPassword.length > 0 && !passwordsMatch && (
+                <p className="cl-err">Passwords do not match</p>
+              )}
             </div>
 
             <button

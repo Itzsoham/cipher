@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { useVault } from "@/hooks/use-vault"
@@ -14,10 +14,20 @@ export default function VaultSettingsPage() {
   const [selectedMinutes, setSelectedMinutes] = useState<number>(autoLockMinutes)
   const [isUpdatingTimeout, setIsUpdatingTimeout] = useState(false)
 
+  useEffect(() => {
+    setSelectedMinutes(autoLockMinutes)
+  }, [autoLockMinutes])
+
   if (status !== "unlocked") {
     return (
       <div className="mx-auto max-w-3xl space-y-6 p-8">
         <div>
+          <Link
+            href="/vault"
+            className="mb-4 inline-flex items-center gap-1.5 border border-[var(--hair)] px-3 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase text-[var(--ink-2)] no-underline transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+          >
+            ← Back to Vault
+          </Link>
           <div className="cl-stamp">Vault settings</div>
           <h1 className="mt-1 text-[24px] font-extrabold tracking-[-0.035em] uppercase">
             Vault Settings
@@ -60,6 +70,12 @@ export default function VaultSettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 p-8">
       <div>
+        <Link
+          href="/vault"
+          className="mb-4 inline-flex items-center gap-1.5 border border-[var(--hair)] px-3 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase text-[var(--ink-2)] no-underline transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+        >
+          ← Back to Vault
+        </Link>
         <div className="cl-stamp">Configuration &amp; disaster recovery</div>
         <h1 className="mt-1 text-[26px] font-extrabold tracking-[-0.035em] uppercase">
           Vault Settings

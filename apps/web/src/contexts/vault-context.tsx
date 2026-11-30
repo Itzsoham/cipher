@@ -47,13 +47,37 @@ export interface VaultContextType {
   updateAutoLockMinutes: (minutes: number) => Promise<void>
 }
 
+const AUTO_LOCK_STORAGE_KEY = "cipher-auto-lock-minutes"
+
+function readStoredAutoLockMinutes(): number {
+  if (typeof window === "undefined") return 5
+  try {
+    const raw = window.localStorage.getItem(AUTO_LOCK_STORAGE_KEY)
+    const parsed = raw ? Number.parseInt(raw, 10) : NaN
+    return Number.isFinite(parsed) && parsed >= 1 && parsed <= 60 ? parsed : 5
+  } catch {
+    return 5
+  }
+}
+
+function writeStoredAutoLockMinutes(minutes: number): void {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(AUTO_LOCK_STORAGE_KEY, String(minutes))
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
 export const VaultContext = createContext<VaultContextType | undefined>(undefined)
 
 export function VaultProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<VaultStatus>("loading")
   const [config, setConfig] = useState<SerializedVaultConfig | null>(null)
   const [sessionVK, setSessionVK] = useState<CryptoKey | null>(null)
-  const [autoLockMinutes, setAutoLockMinutes] = useState<number>(5)
+  const [autoLockMinutes, setAutoLockMinutes] = useState<number>(
+    readStoredAutoLockMinutes
+  )
 
   const vaultSessionRef = useRef<VaultSession>(new VaultSession())
   const vaultSyncRef = useRef<VaultSync | null>(null)
@@ -93,8 +117,10 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
         throw new Error("Failed to fetch vault config")
       }
       const data: SerializedVaultConfig = await res.json()
+      const minutes = data.autoLockMinutes || 5
       setConfig(data)
-      setAutoLockMinutes(data.autoLockMinutes || 5)
+      setAutoLockMinutes(minutes)
+      writeStoredAutoLockMinutes(minutes)
       setStatus((prev) => (prev === "unlocked" ? "unlocked" : "locked"))
       return data
     } catch {
@@ -200,6 +226,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
     }
     const data = await res.json()
     setAutoLockMinutes(data.autoLockMinutes)
+    writeStoredAutoLockMinutes(data.autoLockMinutes)
     setConfig((prev) =>
       prev ? { ...prev, autoLockMinutes: data.autoLockMinutes } : null
     )

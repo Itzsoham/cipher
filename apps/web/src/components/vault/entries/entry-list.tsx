@@ -3,31 +3,32 @@
 import * as React from "react"
 import { copyToClipboard } from "@/lib/vault/clipboard"
 import { useEntries } from "@/lib/vault/entry-store"
-import {
-  type EntryType,
-  isDecryptFailed,
-} from "@/lib/vault/entry-types"
+import { isDecryptFailed } from "@/lib/vault/entry-types"
 import { formatBytes } from "@/lib/vault/file-client"
 import {
   CheckSquare,
   Copy,
   Loader2,
+  SlidersHorizontal,
   Square,
   Trash2,
-  X,
 } from "lucide-react"
 import { toast } from "sonner"
 import { EntryDialog } from "./entry-dialog"
 
-export function EntryList() {
+export function EntryList({
+  showFilters = false,
+  onToggleFilters,
+}: {
+  showFilters?: boolean
+  onToggleFilters?: () => void
+}) {
   const {
     filteredEntries,
     selectedId,
     setSelectedId,
     filterType,
-    setFilterType,
-    searchQuery,
-    setSearchQuery,
+    filterTitle,
     isLoading,
     bulkRemoveEntries,
   } = useEntries()
@@ -72,21 +73,46 @@ export function EntryList() {
     }
   }
 
+  const headingLabel =
+    filterTitle ??
+    (filterType === "password"
+      ? "Passwords"
+      : filterType === "secure_note"
+        ? "Notes"
+        : filterType === "file"
+          ? "Files"
+          : "All Entries")
+
   return (
     <div className="flex h-full flex-col bg-[var(--paper)]">
       {/* Ledger Header & Actions */}
-      <div className="space-y-3 border-b border-[var(--hair)] p-4">
+      <div className="space-y-2.5 border-b border-[var(--hair)] p-4">
         <div className="flex items-baseline justify-between gap-2">
           <div>
             <h2 className="text-[12px] font-extrabold tracking-[.02em] uppercase">
               Vault Entries
             </h2>
             <p className="font-mono text-[9px] tracking-[.16em] uppercase text-[var(--ink-3)]">
-              {String(filteredEntries.length).padStart(2, "0")} / 5000{" "}
-              {filteredEntries.length === 1 ? "entry" : "entries"}
+              {headingLabel} · {String(filteredEntries.length).padStart(2, "0")} / 5000
             </p>
           </div>
           <div className="flex items-center gap-1.5">
+            {onToggleFilters && (
+              <button
+                type="button"
+                aria-label="Toggle filters"
+                aria-pressed={showFilters}
+                title="Filter entries"
+                onClick={onToggleFilters}
+                className={`inline-flex items-center gap-1 border px-2 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase transition-colors ${
+                  showFilters
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                    : "border-[var(--hair)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                }`}
+              >
+                <SlidersHorizontal className="size-3" />
+              </button>
+            )}
             <button
               type="button"
               className="border border-[var(--hair)] px-2.5 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
@@ -105,55 +131,6 @@ export function EntryList() {
               New Entry
             </button>
           </div>
-        </div>
-
-        {/* Search Bar (underline style) */}
-        <div className="relative flex items-center">
-          <input
-            placeholder="Search titles, usernames, notes..."
-            value={searchQuery}
-            spellCheck={false}
-            autoComplete="off"
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full border-0 border-b border-[var(--ink-3)] bg-transparent py-1.5 pr-6 font-mono text-[11px] tracking-[.04em] text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:border-b-[var(--ink)] focus:outline-none"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-0 text-[var(--ink-3)] hover:text-[var(--ink)]"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* Filter Tabs */}
-        <div className="grid grid-cols-4 border border-[var(--hair)]">
-          {(
-            [
-              { id: "all", label: "All" },
-              { id: "password", label: "Passwords" },
-              { id: "secure_note", label: "Notes" },
-              { id: "file", label: "Files" },
-            ] as const
-          ).map((tab) => {
-            const active = filterType === tab.id
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                className={`border-r border-[var(--hair)] py-1.5 text-center font-mono text-[9px] tracking-[.12em] uppercase transition-colors last:border-r-0 ${
-                  active
-                    ? "bg-[var(--ink)] text-[var(--paper)]"
-                    : "text-[var(--ink-2)] hover:bg-[var(--surface)]"
-                }`}
-                onClick={() => setFilterType(tab.id as "all" | EntryType)}
-              >
-                {tab.label}
-              </button>
-            )
-          })}
         </div>
 
         {/* Bulk Action Bar */}
@@ -200,9 +177,7 @@ export function EntryList() {
           </div>
         ) : filteredEntries.length === 0 ? (
           <div className="p-6 font-mono text-[10px] tracking-[.1em] uppercase text-[var(--ink-3)]">
-            {searchQuery
-              ? `No entries found matching "${searchQuery}"`
-              : 'No entries in this view. Click "New Entry" to get started.'}
+            No entries in this view. Click &ldquo;New Entry&rdquo; to get started.
           </div>
         ) : (
           filteredEntries.map((entry, idx) => {

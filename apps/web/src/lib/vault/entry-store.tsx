@@ -16,19 +16,28 @@ import {
   type SecureNoteEntryPayload,
 } from "./entry-types"
 
+export interface TitleCategory {
+  title: string
+  count: number
+  url?: string
+}
+
 interface EntryContextValue {
   entries: DecryptedVaultEntry[]
   filteredEntries: DecryptedVaultEntry[]
+  titleCategories: TitleCategory[]
   selectedId: string | null
   selectedEntry: DecryptedVaultEntry | null
   vk: CryptoKey | null
   userId: string | null
   filterType: "all" | EntryType
+  filterTitle: string | null
   searchQuery: string
   isLoading: boolean
   error: string | null
   setSelectedId: (id: string | null) => void
   setFilterType: (type: "all" | EntryType) => void
+  setFilterTitle: (title: string | null) => void
   setSearchQuery: (query: string) => void
   refreshEntries: () => Promise<void>
   addEntry: (
@@ -57,7 +66,8 @@ interface EntryProviderProps {
 export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
   const [entries, setEntries] = React.useState<DecryptedVaultEntry[]>([])
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
-  const [filterType, setFilterType] = React.useState<"all" | EntryType>("all")
+  const [filterType, setFilterType] = React.useState<"all" | EntryType>("password")
+  const [filterTitle, setFilterTitle] = React.useState<string | null>(null)
   const [searchQuery, setSearchQuery] = React.useState<string>("")
   const [isLoading, setIsLoading] = React.useState<boolean>(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -65,6 +75,7 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
   const clearEntries = React.useCallback(() => {
     setEntries([])
     setSelectedId(null)
+    setFilterTitle(null)
     setSearchQuery("")
     setError(null)
   }, [])
@@ -113,6 +124,7 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
 
   const addFileEntry = React.useCallback((entry: DecryptedVaultEntry) => {
     setEntries((prev) => [entry, ...prev])
+    setFilterType((prev) => (prev === "all" || prev === entry.type ? prev : entry.type))
     setSelectedId(entry.id)
   }, [])
 
@@ -131,6 +143,7 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
       })
 
       setEntries((prev) => [newEntry, ...prev])
+      setFilterType((prev) => (prev === "all" || prev === type ? prev : type))
       setSelectedId(newEntry.id)
       return newEntry
     },
@@ -216,9 +229,40 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
     [entries, selectedId]
   )
 
+  const titleCategories = React.useMemo<TitleCategory[]>(() => {
+    const map = new Map<string, TitleCategory>()
+    for (const entry of entries) {
+      if (isDecryptFailed(entry) || entry.type === "file") continue
+      const rawTitle = entry.data.title?.trim()
+      if (!rawTitle) continue
+      const key = rawTitle.toLowerCase()
+      const existing = map.get(key)
+      const entryUrl =
+        entry.type === "password" && entry.data.url?.trim()
+          ? entry.data.url.trim()
+          : undefined
+      if (existing) {
+        existing.count += 1
+        if (!existing.url && entryUrl) {
+          existing.url = entryUrl
+        }
+      } else {
+        map.set(key, {
+          title: rawTitle,
+          count: 1,
+          url: entryUrl,
+        })
+      }
+    }
+    return Array.from(map.values()).sort((a, b) =>
+      a.title.localeCompare(b.title, undefined, { sensitivity: "base" })
+    )
+  }, [entries])
+
   // Filtered & searched entries computation
   const filteredEntries = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
+    const targetTitle = filterTitle?.trim().toLowerCase() ?? null
 
     return entries.filter((entry) => {
       // 1. Filter by tab type
@@ -226,7 +270,13 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
         return false
       }
 
-      // 2. If no search query, include all
+      // 2. Filter by title category
+      if (targetTitle) {
+        if (isDecryptFailed(entry) || entry.type === "file") return false
+        if (entry.data.title.trim().toLowerCase() !== targetTitle) return false
+      }
+
+      // 3. If no search query, include all
       if (!q) return true
 
       // Failed entries only match on their type or error indicator
@@ -290,7 +340,7 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
 
       return false
     })
-  }, [entries, filterType, searchQuery])
+  }, [entries, filterType, filterTitle, searchQuery])
 
   const selectedEntry = React.useMemo(() => {
     if (!selectedId) return null
@@ -300,16 +350,19 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
   const value: EntryContextValue = {
     entries,
     filteredEntries,
+    titleCategories,
     selectedId,
     selectedEntry,
     vk,
     userId,
     filterType,
+    filterTitle,
     searchQuery,
     isLoading,
     error,
     setSelectedId,
     setFilterType,
+    setFilterTitle,
     setSearchQuery,
     refreshEntries,
     addEntry,
