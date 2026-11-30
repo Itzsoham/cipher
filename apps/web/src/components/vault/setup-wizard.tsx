@@ -9,18 +9,6 @@ import {
   unwrapVaultKey,
   importKek,
 } from "@cipher/crypto"
-import { Button } from "@cipher/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@cipher/ui/components/card"
-import { Input } from "@cipher/ui/components/input"
-import { Label } from "@cipher/ui/components/label"
-import { Alert, AlertDescription, AlertTitle } from "@cipher/ui/components/alert"
 import { useVault } from "@/hooks/use-vault"
 import {
   evaluatePasswordStrength,
@@ -32,7 +20,6 @@ import {
 } from "@/lib/vault/recovery-key"
 import { deriveKeyWithWorker } from "@/lib/vault/worker-client"
 import { bytesToHex } from "@/lib/vault/hex"
-import { AlertTriangle, Copy, Download, KeyRound, ShieldCheck } from "lucide-react"
 
 interface SetupWizardProps {
   user: {
@@ -250,182 +237,241 @@ export function SetupWizard({ user }: SetupWizardProps) {
 
   if (step === "password") {
     return (
-      <Card className="mx-auto max-w-lg">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-primary" />
-            <CardTitle>Set Up Master Password</CardTitle>
+      <div className="auth-shell">
+        <div className="auth-form">
+          <div className="cl-progress">
+            <i data-on="1" />
+            <i />
           </div>
-          <CardDescription>
-            Your master password protects all secrets in your vault. It is never sent to the server.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Zero-Knowledge Security</AlertTitle>
-            <AlertDescription className="text-xs">
-              Your master password <strong>must differ</strong> from your account login password.
-              Cipher cannot recover or reset your master password.
-            </AlertDescription>
-          </Alert>
+          <div className="cl-stamp">Step 1 of 2 · Argon2id</div>
+          <h3 className="auth-title">Set Up Master Password</h3>
+          <p className="auth-lede">
+            Your master password protects all secrets in your vault. It never
+            leaves this browser and there is no reset link for it.
+          </p>
 
-          <div className="space-y-2">
-            <Label htmlFor="master-password">Master Password (min. 12 characters)</Label>
-            <Input
-              id="master-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Create a strong master password"
-              autoComplete="new-password"
-            />
-          </div>
+          <div className="max-w-[460px]">
+            <div className="cl-notice">
+              <b>Zero-Knowledge Security</b>
+              Your master password <strong>must differ</strong> from your
+              account login password. Cipher cannot recover or reset your master
+              password.
+            </div>
 
-          {password.length > 0 && (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span>Strength:</span>
-                <span className="font-medium">
-                  {strength.score === 0 && "Very Weak"}
-                  {strength.score === 1 && "Weak"}
-                  {strength.score === 2 && "Fair"}
-                  {strength.score === 3 && "Strong"}
-                  {strength.score === 4 && "Very Strong"}
-                  {" (Score " + strength.score + "/4)"}
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-1 h-1.5">
-                {[0, 1, 2, 3].map((level) => (
-                  <div
-                    key={level}
-                    className={`rounded-full ${
-                      strength.score > level
-                        ? strength.score >= 3
-                          ? "bg-emerald-500"
-                          : "bg-amber-500"
-                        : "bg-muted"
-                    }`}
-                  />
-                ))}
-              </div>
-              {strength.score < 3 && (
-                <p className="text-xs text-muted-foreground">
-                  Minimum score of 3 required. {strength.warning || "Use a longer passphrase with varied words."}
-                </p>
+            <div className="cl-field">
+              <label className="cl-label" htmlFor="master-password">
+                Master Password (min. 12 characters)
+              </label>
+              <input
+                id="master-password"
+                className="cl-input"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Create a strong master password"
+                autoComplete="new-password"
+              />
+              {password.length > 0 && (
+                <div>
+                  <div className="cl-meter">
+                    {[0, 1, 2, 3].map((level) => (
+                      <i
+                        key={level}
+                        data-on={
+                          strength.score > level
+                            ? strength.score >= 3
+                              ? "1"
+                              : "2"
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                  <p
+                    className={`cl-help${strength.score < 3 ? " warn" : ""}`}
+                  >
+                    {strength.score === 0 && "Very Weak"}
+                    {strength.score === 1 && "Weak"}
+                    {strength.score === 2 && "Fair"}
+                    {strength.score === 3 && "Strong"}
+                    {strength.score === 4 && "Very Strong"}
+                    {" · zxcvbn score " + strength.score + " of 4"}
+                    {strength.score < 3 &&
+                      ` — Minimum score of 3 required. ${strength.warning || "Use a longer passphrase."}`}
+                  </p>
+                </div>
               )}
             </div>
-          )}
 
-          <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirm Master Password</Label>
-            <Input
-              id="confirm-password"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm your master password"
-              autoComplete="new-password"
-            />
-            {confirmPassword.length > 0 && !passwordsMatch && (
-              <p className="text-xs text-destructive">Passwords do not match</p>
-            )}
+            <div className="cl-field">
+              <label className="cl-label" htmlFor="confirm-password">
+                Confirm Master Password
+              </label>
+              <input
+                id="confirm-password"
+                className="cl-input"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm your master password"
+                autoComplete="new-password"
+              />
+              {confirmPassword.length > 0 && !passwordsMatch && (
+                <p className="cl-err">Passwords do not match</p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="cl-btn-solid"
+              disabled={!isPasswordValid || isGenerating}
+              onClick={handleProceedToRecovery}
+            >
+              {isGenerating ? "Deriving Keys..." : "Continue to Recovery Key"}
+            </button>
           </div>
-        </CardContent>
-        <CardFooter>
-          <Button
-            className="w-full"
-            disabled={!isPasswordValid || isGenerating}
-            onClick={handleProceedToRecovery}
-          >
-            {isGenerating ? "Deriving Keys..." : "Continue to Recovery Key"}
-          </Button>
-        </CardFooter>
-      </Card>
+        </div>
+
+        <aside className="auth-side">
+          <div className="cl-stamp">What happens next</div>
+          <dl className="cl-info-dl">
+            <div>
+              <span>Argon2id</span>
+              <span>m 65536 KiB · t 3 · p 1</span>
+            </div>
+            <div>
+              <span>Derived</span>
+              <span>Wraps the vault key</span>
+            </div>
+            <div>
+              <span>Vault key</span>
+              <span>256 bit · random</span>
+            </div>
+            <div>
+              <span>Wrong password</span>
+              <span>Decryption fails, nothing to reset</span>
+            </div>
+          </dl>
+          <div className="cl-foot">
+            <span>Runs in a worker</span>
+            <span>Floor and ceiling enforced</span>
+          </div>
+        </aside>
+      </div>
     )
   }
 
   // Step 2: Show and Confirm Recovery Key BEFORE committing!
   return (
-    <Card className="mx-auto max-w-lg">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-emerald-600" />
-          <CardTitle>Save Your Recovery Key</CardTitle>
+    <div className="auth-shell">
+      <div className="auth-form">
+        <div className="cl-progress">
+          <i data-on="1" />
+          <i data-on="1" />
         </div>
-        <CardDescription>
-          If you ever forget your master password, this recovery key is the ONLY way to regain access to your vault.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="rounded-lg border bg-muted/40 p-4 font-mono text-center text-sm font-semibold tracking-wider select-all break-all">
-          {generatedData?.recoveryKeyFormatted}
-        </div>
+        <div className="cl-stamp">Step 2 of 2 · Shown once</div>
+        <h3 className="auth-title">Save Your Recovery Key</h3>
+        <p className="auth-lede">
+          Write it on paper and store it away from this device. If you ever
+          forget your master password, this recovery key is the ONLY way to
+          regain access.
+        </p>
 
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            className="flex-1"
-            size="sm"
-            onClick={handleCopyRecoveryKey}
+        <div className="max-w-[460px]">
+          <div className="cl-keybox font-mono select-all">
+            {generatedData?.recoveryKeyFormatted}
+          </div>
+
+          <div className="cl-btn-pair">
+            <button
+              type="button"
+              className="cl-btn-line"
+              onClick={handleCopyRecoveryKey}
+            >
+              Copy Key
+            </button>
+            <button
+              type="button"
+              className="cl-btn-line"
+              onClick={handleDownloadRecoveryKey}
+            >
+              Download .txt
+            </button>
+          </div>
+
+          <div className="cl-notice">
+            <b>One-Time Display</b>
+            Cipher does not store this key anywhere. Save it in a secure
+            offline location now.
+          </div>
+
+          <div className="cl-field">
+            <label className="cl-label" htmlFor="confirm-recovery">
+              Confirm by typing the last 4 characters ({lastGroup}):
+            </label>
+            <input
+              id="confirm-recovery"
+              type="text"
+              maxLength={4}
+              value={confirmationInput}
+              onChange={(e) => setConfirmationInput(e.target.value.toUpperCase())}
+              placeholder={lastGroup}
+              className="cl-input text-center tracking-widest uppercase"
+              autoComplete="off"
+            />
+            {confirmationInput.length > 0 && !isConfirmed && (
+              <p className="cl-err text-center">
+                Characters do not match the last group of your recovery key.
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="cl-btn-solid"
+            disabled={!isConfirmed || isPending}
+            onClick={handleCompleteSetup}
           >
-            <Copy className="mr-2 h-4 w-4" /> Copy Key
-          </Button>
-          <Button
-            variant="outline"
-            className="flex-1"
-            size="sm"
-            onClick={handleDownloadRecoveryKey}
-          >
-            <Download className="mr-2 h-4 w-4" /> Download .txt
-          </Button>
-        </div>
+            {isPending ? "Creating Vault..." : "Complete Vault Setup"}
+          </button>
 
-        <Alert>
-          <AlertTitle className="text-xs font-semibold">One-Time Display</AlertTitle>
-          <AlertDescription className="text-xs">
-            Cipher does not store this key anywhere. Save it in a secure location now.
-          </AlertDescription>
-        </Alert>
-
-        <div className="space-y-2 pt-2">
-          <Label htmlFor="confirm-recovery">
-            Confirm by typing the last 4 characters ({lastGroup}):
-          </Label>
-          <Input
-            id="confirm-recovery"
-            type="text"
-            maxLength={4}
-            value={confirmationInput}
-            onChange={(e) => setConfirmationInput(e.target.value.toUpperCase())}
-            placeholder={lastGroup}
-            className="font-mono text-center tracking-widest uppercase"
-            autoComplete="off"
-          />
-          {confirmationInput.length > 0 && !isConfirmed && (
-            <p className="text-xs text-destructive text-center">
-              Characters do not match the last group of your recovery key.
-            </p>
-          )}
+          <p className="cl-alt">
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => setStep("password")}
+              className="cl-link border-0 bg-transparent p-0 font-mono text-[10px] tracking-[.08em] uppercase text-[var(--ink-3)]"
+            >
+              Back
+            </button>
+          </p>
         </div>
-      </CardContent>
-      <CardFooter className="flex flex-col gap-2">
-        <Button
-          className="w-full"
-          disabled={!isConfirmed || isPending}
-          onClick={handleCompleteSetup}
-        >
-          {isPending ? "Creating Vault..." : "Complete Vault Setup"}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={isPending}
-          onClick={() => setStep("password")}
-        >
-          Back
-        </Button>
-      </CardFooter>
-    </Card>
+      </div>
+
+      <aside className="auth-side">
+        <div className="cl-stamp">After setup</div>
+        <dl className="cl-info-dl">
+          <div>
+            <span>Recovery key</span>
+            <span>Never stored in plain text</span>
+          </div>
+          <div>
+            <span>Regenerated</span>
+            <span>On every recovery</span>
+          </div>
+          <div>
+            <span>Derivation</span>
+            <span>HKDF-SHA256</span>
+          </div>
+          <div>
+            <span>Entries</span>
+            <span>Never re-encrypted</span>
+          </div>
+        </dl>
+        <div className="cl-foot">
+          <span>Only the wrap is re-made</span>
+        </div>
+      </aside>
+    </div>
   )
 }

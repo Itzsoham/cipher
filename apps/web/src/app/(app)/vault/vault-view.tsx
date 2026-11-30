@@ -7,7 +7,6 @@ import { UnlockModal } from "@/components/vault/unlock-modal"
 import { RecoveryWizard } from "@/components/vault/recovery-wizard"
 import { VaultStatusBar } from "@/components/vault/vault-status-bar"
 import { EntryDashboard } from "@/components/vault/entries/entry-dashboard"
-import { Loader2, Shield } from "lucide-react"
 
 interface VaultViewProps {
   user: {
@@ -21,12 +20,11 @@ export function VaultView({ user }: VaultViewProps) {
   const { status, sessionVK } = useVault()
   const [showRecovery, setShowRecovery] = useState(false)
 
-
   if (status === "loading") {
     return (
-      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <p className="text-sm">Connecting to secure vault...</p>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 font-mono text-[10px] tracking-[.16em] uppercase text-[var(--ink-3)]">
+        <span className="h-2 w-2 animate-pulse bg-[var(--ink)]" />
+        <p>Connecting to secure vault...</p>
       </div>
     )
   }
@@ -48,10 +46,9 @@ export function VaultView({ user }: VaultViewProps) {
     return <UnlockModal onSwitchToRecovery={() => setShowRecovery(true)} />
   }
 
-  // Unlocked state (Phase 4 Dashboard)
   if (sessionVK) {
     return (
-      <div className="space-y-4">
+      <div>
         <VaultStatusBar />
         <EntryDashboard vk={sessionVK} userId={user.id} />
       </div>
@@ -59,20 +56,13 @@ export function VaultView({ user }: VaultViewProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div>
       <VaultStatusBar />
-      <div className="rounded-2xl border border-dashed p-8 text-center sm:p-12">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <Shield className="h-6 w-6" />
-        </div>
-        <h2 className="mt-4 text-lg font-semibold">
-          Your Zero-Knowledge Vault is Ready
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          Vault Key is active in memory.
+      <div className="border-b border-[var(--hair)] p-12 text-center">
+        <p className="font-mono text-[10px] tracking-[.16em] uppercase text-[var(--ink-3)]">
+          Vault Key active in memory
         </p>
       </div>
     </div>
   )
 }
-

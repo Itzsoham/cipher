@@ -8,16 +8,6 @@ import { ChangePasswordModal } from "@/components/vault/change-password-modal"
 import { RegenerateRecoveryModal } from "@/components/vault/regenerate-recovery-modal"
 import { ExportModal } from "@/components/vault/export-modal"
 import { ImportModal } from "@/components/vault/import-modal"
-import { Button } from "@cipher/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@cipher/ui/components/card"
-import { Alert, AlertDescription, AlertTitle } from "@cipher/ui/components/alert"
-import { Archive, Lock, ShieldAlert, Timer } from "lucide-react"
 
 export default function VaultSettingsPage() {
   const { status, autoLockMinutes, updateAutoLockMinutes } = useVault()
@@ -26,25 +16,29 @@ export default function VaultSettingsPage() {
 
   if (status !== "unlocked") {
     return (
-      <div className="space-y-6">
+      <div className="mx-auto max-w-3xl space-y-6 p-8">
         <div>
-          <h1 className="text-xl font-semibold">Vault Settings</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your master password, recovery key, and auto-lock preferences.
+          <div className="cl-stamp">Vault settings</div>
+          <h1 className="mt-1 text-[24px] font-extrabold tracking-[-0.035em] uppercase">
+            Vault Settings
+          </h1>
+          <p className="mt-1 text-[13px] text-[var(--ink-2)]">
+            Manage your master password, recovery key, and auto-lock
+            preferences.
           </p>
         </div>
 
-        <Alert variant="destructive">
-          <Lock className="h-4 w-4" />
-          <AlertTitle>Vault is Locked</AlertTitle>
-          <AlertDescription className="text-xs">
-            Your vault must be unlocked to modify vault security settings.
-          </AlertDescription>
-        </Alert>
+        <div className="cl-notice">
+          <b>Vault is Locked</b>
+          Your vault must be unlocked to modify vault security settings.
+        </div>
 
-        <Button asChild>
-          <Link href="/vault">Return to Vault to Unlock</Link>
-        </Button>
+        <Link
+          href="/vault"
+          className="inline-block bg-[var(--ink)] px-5 py-3 font-mono text-[10.5px] tracking-[.16em] uppercase text-[var(--paper)] no-underline transition-colors hover:bg-[var(--accent)]"
+        >
+          Return to Vault to Unlock
+        </Link>
       </div>
     )
   }
@@ -55,7 +49,8 @@ export default function VaultSettingsPage() {
       await updateAutoLockMinutes(selectedMinutes)
       toast.success("Auto-lock timeout updated")
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to update timeout"
+      const msg =
+        err instanceof Error ? err.message : "Failed to update timeout"
       toast.error(msg)
     } finally {
       setIsUpdatingTimeout(false)
@@ -63,106 +58,102 @@ export default function VaultSettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-8 p-8">
       <div>
-        <h1 className="text-xl font-semibold">Vault Settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage your master password, recovery key, and security preferences.
+        <div className="cl-stamp">Configuration &amp; disaster recovery</div>
+        <h1 className="mt-1 text-[26px] font-extrabold tracking-[-0.035em] uppercase">
+          Vault Settings
+        </h1>
+        <p className="mt-1 text-[13px] text-[var(--ink-2)]">
+          Manage your master password, recovery key, auto-lock timer, and
+          encrypted backups.
         </p>
       </div>
 
-      <div className="grid gap-6">
+      <div className="border-t-2 border-[var(--line)]">
         {/* Auto-Lock Settings */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Timer className="h-5 w-5 text-primary" />
-              <CardTitle>Auto-Lock Timeout</CardTitle>
-            </div>
-            <CardDescription>
-              Automatically lock your vault after a period of user inactivity across any open tab.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {[1, 5, 10, 15, 30].map((mins) => (
-                <Button
-                  key={mins}
-                  type="button"
-                  size="sm"
-                  variant={selectedMinutes === mins ? "default" : "outline"}
-                  onClick={() => setSelectedMinutes(mins)}
-                >
-                  {mins} {mins === 1 ? "Minute" : "Minutes"}
-                </Button>
-              ))}
-            </div>
-
-            {selectedMinutes !== autoLockMinutes && (
-              <Button
-                size="sm"
-                onClick={handleSaveTimeout}
-                disabled={isUpdatingTimeout}
+        <div className="border-b border-[var(--hair)] py-6">
+          <div className="cl-stamp">Session timer</div>
+          <h2 className="text-[15px] font-extrabold tracking-[-0.01em] uppercase">
+            Auto-Lock Timeout
+          </h2>
+          <p className="mt-1 text-[13px] text-[var(--ink-2)]">
+            Automatically lock your vault after inactivity across any open tab.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[1, 5, 10, 15, 30].map((mins) => (
+              <button
+                key={mins}
+                type="button"
+                onClick={() => setSelectedMinutes(mins)}
+                className={`border px-3.5 py-2 font-mono text-[10px] tracking-[.14em] uppercase transition-colors ${
+                  selectedMinutes === mins
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                    : "border-[var(--hair)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                }`}
               >
-                {isUpdatingTimeout ? "Saving..." : "Save Timeout Preference"}
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+                {mins} {mins === 1 ? "Minute" : "Minutes"}
+              </button>
+            ))}
+          </div>
+          {selectedMinutes !== autoLockMinutes && (
+            <button
+              type="button"
+              onClick={handleSaveTimeout}
+              disabled={isUpdatingTimeout}
+              className="mt-4 bg-[var(--ink)] px-4 py-2 font-mono text-[10px] tracking-[.16em] uppercase text-[var(--paper)] transition-colors hover:bg-[var(--accent)] disabled:opacity-50"
+            >
+              {isUpdatingTimeout ? "Saving..." : "Save Timeout Preference"}
+            </button>
+          )}
+        </div>
 
         {/* Master Password Management */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Master Password</CardTitle>
-            <CardDescription>
-              Change your vault master password. This re-wraps your Vault Key without re-encrypting any stored data.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChangePasswordModal />
-          </CardContent>
-        </Card>
+        <div className="border-b border-[var(--hair)] py-6">
+          <div className="cl-stamp">Key wrapping</div>
+          <h2 className="text-[15px] font-extrabold tracking-[-0.01em] uppercase">
+            Master Password
+          </h2>
+          <p className="mt-1 mb-4 text-[13px] text-[var(--ink-2)]">
+            Change your vault master password. Re-wraps your Vault Key without
+            re-encrypting any stored data.
+          </p>
+          <ChangePasswordModal />
+        </div>
 
         {/* Recovery Key Management */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recovery Key</CardTitle>
-            <CardDescription>
-              Your 56-character recovery key is the only fallback if you forget your master password.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Alert>
-              <ShieldAlert className="h-4 w-4" />
-              <AlertTitle className="text-xs font-semibold">Zero-Knowledge Architecture</AlertTitle>
-              <AlertDescription className="text-xs">
-                Cipher <strong>never stores your recovery key</strong>. It is held only in your offline records.
-                If you lost your copy, regenerate a new one below while your vault is unlocked.
-              </AlertDescription>
-            </Alert>
+        <div className="border-b border-[var(--hair)] py-6">
+          <div className="cl-stamp">Offline fallback</div>
+          <h2 className="text-[15px] font-extrabold tracking-[-0.01em] uppercase">
+            Recovery Key
+          </h2>
+          <p className="mt-1 mb-4 text-[13px] text-[var(--ink-2)]">
+            Your 56-character recovery key is the only fallback if you forget
+            your master password.
+          </p>
+          <div className="cl-notice">
+            <b>Zero-Knowledge Architecture</b>
+            Cipher <strong>never stores your recovery key</strong>. If you lost
+            your copy, regenerate a new one below while your vault is unlocked.
+          </div>
+          <RegenerateRecoveryModal />
+        </div>
 
-            <RegenerateRecoveryModal />
-          </CardContent>
-        </Card>
-
-        {/* Backup & Disaster Recovery (Phase 6) */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Archive className="h-5 w-5 text-primary" />
-              <CardTitle>Backup & Disaster Recovery</CardTitle>
-            </div>
-            <CardDescription>
-              Export a self-contained zero-knowledge backup of your entire vault, or restore from an existing backup archive.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap gap-3">
-              <ExportModal />
-              <ImportModal />
-            </div>
-          </CardContent>
-        </Card>
+        {/* Backup & Disaster Recovery */}
+        <div className="border-b border-[var(--hair)] py-6">
+          <div className="cl-stamp">Phase 6 · .cipher archive</div>
+          <h2 className="text-[15px] font-extrabold tracking-[-0.01em] uppercase">
+            Backup &amp; Disaster Recovery
+          </h2>
+          <p className="mt-1 mb-4 text-[13px] text-[var(--ink-2)]">
+            Export a self-contained zero-knowledge backup of your entire vault,
+            or restore from an existing backup archive.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <ExportModal />
+            <ImportModal />
+          </div>
+        </div>
       </div>
     </div>
   )

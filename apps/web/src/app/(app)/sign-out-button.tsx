@@ -3,8 +3,6 @@
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
-import { Button } from "@cipher/ui/components/button"
-
 import { authClient } from "@/lib/auth-client"
 
 export function SignOutButton() {
@@ -19,8 +17,13 @@ export function SignOutButton() {
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={signOut} disabled={pending}>
+    <button
+      type="button"
+      onClick={signOut}
+      disabled={pending}
+      className="border border-[var(--ink)] px-3.5 py-2 font-mono text-[10px] tracking-[.16em] uppercase transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-50"
+    >
       Sign out
-    </Button>
+    </button>
   )
 }

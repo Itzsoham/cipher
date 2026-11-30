@@ -8,18 +8,6 @@ import {
   unwrapVaultKey,
   wrapVaultKey,
 } from "@cipher/crypto"
-import { Button } from "@cipher/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@cipher/ui/components/card"
-import { Input } from "@cipher/ui/components/input"
-import { Label } from "@cipher/ui/components/label"
-import { Alert, AlertDescription, AlertTitle } from "@cipher/ui/components/alert"
 import { useVault } from "@/hooks/use-vault"
 import {
   parseRecoveryKey,
@@ -32,14 +20,6 @@ import {
 } from "@/lib/vault/password-strength"
 import { deriveKeyWithWorker } from "@/lib/vault/worker-client"
 import { hexToBytes, bytesToHex } from "@/lib/vault/hex"
-import {
-  AlertTriangle,
-  Copy,
-  Download,
-  KeyRound,
-  ShieldAlert,
-  ShieldCheck,
-} from "lucide-react"
 
 interface RecoveryWizardProps {
   user: {
@@ -323,217 +303,287 @@ export function RecoveryWizard({
 
   if (step === "enter-key") {
     return (
-      <Card className="mx-auto max-w-md">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 text-amber-600" />
-            <CardTitle>Recover Vault</CardTitle>
+      <div className="auth-shell">
+        <div className="auth-form">
+          <div className="cl-progress">
+            <i data-on="1" />
+            <i />
+            <i />
           </div>
-          <CardDescription>
-            Enter your 56-character recovery key to regain access to your vault.
-          </CardDescription>
-        </CardHeader>
-        <form onSubmit={handleVerifyRecoveryKey}>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="recovery-key-input">Recovery Key</Label>
-              <Input
+          <div className="cl-stamp">Step 1 of 3 · Recovery</div>
+          <h3 className="auth-title">Recover Vault</h3>
+          <p className="auth-lede">
+            Enter your 56-character recovery key to unwrap your vault key and
+            set a new master password.
+          </p>
+
+          <form onSubmit={handleVerifyRecoveryKey} className="max-w-[460px]">
+            <div className="cl-field">
+              <label className="cl-label" htmlFor="recovery-key-input">
+                Recovery Key
+              </label>
+              <input
                 id="recovery-key-input"
                 type="text"
                 placeholder="XXXX-XXXX-XXXX-..."
                 value={recoveryKeyInput}
                 onChange={(e) => setRecoveryKeyInput(e.target.value)}
-                className="font-mono text-xs uppercase"
+                className="cl-input uppercase"
                 disabled={isVerifyingKey}
                 autoFocus
               />
-              <p className="text-xs text-muted-foreground">
-                Hyphens and spacing are optional. Common typos (O/0, I/1, L/1) are automatically corrected.
+              <p className="cl-help">
+                Hyphens and spacing are optional. Common typos (O/0, I/1, L/1)
+                are automatically corrected.
               </p>
             </div>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-2">
-            <Button
+
+            <button
               type="submit"
-              className="w-full"
+              className="cl-btn-solid"
               disabled={!recoveryKeyInput.trim() || isVerifyingKey}
             >
               {isVerifyingKey ? "Verifying..." : "Verify Recovery Key"}
-            </Button>
+            </button>
+
             {onCancel && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onCancel}
-                disabled={isVerifyingKey}
-              >
-                Back to Master Password
-              </Button>
+              <p className="cl-alt">
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  disabled={isVerifyingKey}
+                  className="cl-link border-0 bg-transparent p-0 font-mono text-[10px] tracking-[.08em] uppercase text-[var(--ink-3)]"
+                >
+                  Back to Master Password
+                </button>
+              </p>
             )}
-          </CardFooter>
-        </form>
-      </Card>
+          </form>
+        </div>
+
+        <aside className="auth-side">
+          <div className="cl-stamp">Re-wrap only</div>
+          <dl className="cl-info-dl">
+            <div>
+              <span>Entries</span>
+              <span>Byte-identical, untouched</span>
+            </div>
+            <div>
+              <span>Old recovery key</span>
+              <span>Destroyed on commit</span>
+            </div>
+            <div>
+              <span>Derivation</span>
+              <span>HKDF-SHA256</span>
+            </div>
+          </dl>
+        </aside>
+      </div>
     )
   }
 
   if (step === "new-password") {
     return (
-      <Card className="mx-auto max-w-lg">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-primary" />
-            <CardTitle>Set New Master Password</CardTitle>
+      <div className="auth-shell">
+        <div className="auth-form">
+          <div className="cl-progress">
+            <i data-on="1" />
+            <i data-on="1" />
+            <i />
           </div>
-          <CardDescription>
-            Your recovery key was successfully verified. Set a new master password for your vault.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Important</AlertTitle>
-            <AlertDescription className="text-xs">
-              Your previous master password will be completely replaced. A new recovery key will also be generated.
-            </AlertDescription>
-          </Alert>
+          <div className="cl-stamp">Step 2 of 3 · New master password</div>
+          <h3 className="auth-title">Set New Master Password</h3>
+          <p className="auth-lede">
+            Your recovery key was verified. Set a new master password for your
+            vault.
+          </p>
 
-          <div className="space-y-2">
-            <Label htmlFor="new-master-password">New Master Password (min. 12 characters)</Label>
-            <Input
-              id="new-master-password"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Enter new master password"
-            />
-          </div>
-
-          {newPassword.length > 0 && (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span>Strength:</span>
-                <span className="font-medium">
-                  {strength.score >= 3 ? "Strong" : "Weak"} (Score {strength.score}/4)
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-1 h-1.5">
-                {[0, 1, 2, 3].map((level) => (
-                  <div
-                    key={level}
-                    className={`rounded-full ${
-                      strength.score > level
-                        ? strength.score >= 3
-                          ? "bg-emerald-500"
-                          : "bg-amber-500"
-                        : "bg-muted"
-                    }`}
-                  />
-                ))}
-              </div>
+          <div className="max-w-[460px]">
+            <div className="cl-notice">
+              <b>Important</b>
+              Your previous master password will be replaced. A new recovery key
+              will also be generated.
             </div>
-          )}
 
-          <div className="space-y-2">
-            <Label htmlFor="confirm-new-master-password">Confirm New Password</Label>
-            <Input
-              id="confirm-new-master-password"
-              type="password"
-              value={confirmNewPassword}
-              onChange={(e) => setConfirmNewPassword(e.target.value)}
-              placeholder="Confirm new master password"
-            />
+            <div className="cl-field">
+              <label className="cl-label" htmlFor="new-master-password">
+                New Master Password (min. 12 characters)
+              </label>
+              <input
+                id="new-master-password"
+                className="cl-input"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Enter new master password"
+              />
+              {newPassword.length > 0 && (
+                <div>
+                  <div className="cl-meter">
+                    {[0, 1, 2, 3].map((level) => (
+                      <i
+                        key={level}
+                        data-on={
+                          strength.score > level
+                            ? strength.score >= 3
+                              ? "1"
+                              : "2"
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                  <p className={`cl-help${strength.score < 3 ? " warn" : ""}`}>
+                    {strength.score >= 3 ? "Strong" : "Weak"} (Score{" "}
+                    {strength.score}/4)
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="cl-field">
+              <label className="cl-label" htmlFor="confirm-new-master-password">
+                Confirm New Password
+              </label>
+              <input
+                id="confirm-new-master-password"
+                className="cl-input"
+                type="password"
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                placeholder="Confirm new master password"
+              />
+            </div>
+
+            <button
+              type="button"
+              className="cl-btn-solid"
+              disabled={!isNewPasswordValid || isDerivingNewWraps}
+              onClick={handlePrepareNewWraps}
+            >
+              {isDerivingNewWraps
+                ? "Generating New Keys..."
+                : "Continue to New Recovery Key"}
+            </button>
+
+            <p className="cl-alt">
+              <button
+                type="button"
+                onClick={() => setStep("enter-key")}
+                disabled={isDerivingNewWraps}
+                className="cl-link border-0 bg-transparent p-0 font-mono text-[10px] tracking-[.08em] uppercase text-[var(--ink-3)]"
+              >
+                Back
+              </button>
+            </p>
           </div>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-2">
-          <Button
-            className="w-full"
-            disabled={!isNewPasswordValid || isDerivingNewWraps}
-            onClick={handlePrepareNewWraps}
-          >
-            {isDerivingNewWraps ? "Generating New Keys..." : "Continue to New Recovery Key"}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setStep("enter-key")}
-            disabled={isDerivingNewWraps}
-          >
-            Back
-          </Button>
-        </CardFooter>
-      </Card>
+        </div>
+
+        <aside className="auth-side">
+          <div className="cl-stamp">KDF parameters</div>
+          <dl className="cl-info-dl">
+            <div>
+              <span>Argon2id</span>
+              <span>m 65536 KiB · t 3 · p 1</span>
+            </div>
+            <div>
+              <span>Vault key</span>
+              <span>Re-wrapped, unchanged</span>
+            </div>
+          </dl>
+        </aside>
+      </div>
     )
   }
 
   // Step 3: Show & confirm new recovery key before submitting to server
   return (
-    <Card className="mx-auto max-w-lg">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-emerald-600" />
-          <CardTitle>Save Your NEW Recovery Key</CardTitle>
+    <div className="auth-shell">
+      <div className="auth-form">
+        <div className="cl-progress">
+          <i data-on="1" />
+          <i data-on="1" />
+          <i data-on="1" />
         </div>
-        <CardDescription>
-          Your old recovery key has been invalidated. You MUST save this new key now.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="rounded-lg border bg-muted/40 p-4 font-mono text-center text-sm font-semibold tracking-wider select-all break-all">
-          {stagedNewWraps?.newRecoveryKeyFormatted}
-        </div>
+        <div className="cl-stamp">Step 3 of 3 · Shown once</div>
+        <h3 className="auth-title">Save Your NEW Recovery Key</h3>
+        <p className="auth-lede">
+          Your old recovery key has been invalidated. You MUST save this new key
+          now.
+        </p>
 
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            className="flex-1"
-            size="sm"
-            onClick={handleCopyNewRecoveryKey}
-          >
-            <Copy className="mr-2 h-4 w-4" /> Copy Key
-          </Button>
-          <Button
-            variant="outline"
-            className="flex-1"
-            size="sm"
-            onClick={handleDownloadNewRecoveryKey}
-          >
-            <Download className="mr-2 h-4 w-4" /> Download .txt
-          </Button>
-        </div>
+        <div className="max-w-[460px]">
+          <div className="cl-keybox font-mono select-all">
+            {stagedNewWraps?.newRecoveryKeyFormatted}
+          </div>
 
-        <div className="space-y-2 pt-2">
-          <Label htmlFor="confirm-new-recovery">
-            Confirm by typing the last 4 characters ({lastGroup}):
-          </Label>
-          <Input
-            id="confirm-new-recovery"
-            type="text"
-            maxLength={4}
-            value={confirmationInput}
-            onChange={(e) => setConfirmationInput(e.target.value.toUpperCase())}
-            placeholder={lastGroup}
-            className="font-mono text-center tracking-widest uppercase"
-          />
+          <div className="cl-btn-pair">
+            <button
+              type="button"
+              className="cl-btn-line"
+              onClick={handleCopyNewRecoveryKey}
+            >
+              Copy Key
+            </button>
+            <button
+              type="button"
+              className="cl-btn-line"
+              onClick={handleDownloadNewRecoveryKey}
+            >
+              Download .txt
+            </button>
+          </div>
+
+          <div className="cl-field">
+            <label className="cl-label" htmlFor="confirm-new-recovery">
+              Confirm by typing the last 4 characters ({lastGroup}):
+            </label>
+            <input
+              id="confirm-new-recovery"
+              type="text"
+              maxLength={4}
+              value={confirmationInput}
+              onChange={(e) => setConfirmationInput(e.target.value.toUpperCase())}
+              placeholder={lastGroup}
+              className="cl-input text-center tracking-widest uppercase"
+            />
+          </div>
+
+          <button
+            type="button"
+            className="cl-btn-solid"
+            disabled={!isConfirmed || isPending}
+            onClick={handleCompleteRecovery}
+          >
+            {isPending ? "Restoring Vault..." : "Complete Vault Recovery"}
+          </button>
+
+          <p className="cl-alt">
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => setStep("new-password")}
+              className="cl-link border-0 bg-transparent p-0 font-mono text-[10px] tracking-[.08em] uppercase text-[var(--ink-3)]"
+            >
+              Back
+            </button>
+          </p>
         </div>
-      </CardContent>
-      <CardFooter className="flex flex-col gap-2">
-        <Button
-          className="w-full"
-          disabled={!isConfirmed || isPending}
-          onClick={handleCompleteRecovery}
-        >
-          {isPending ? "Restoring Vault..." : "Complete Vault Recovery"}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={isPending}
-          onClick={() => setStep("new-password")}
-        >
-          Back
-        </Button>
-      </CardFooter>
-    </Card>
+      </div>
+
+      <aside className="auth-side">
+        <div className="cl-stamp">Atomic commit</div>
+        <dl className="cl-info-dl">
+          <div>
+            <span>Old key</span>
+            <span>Invalidated in same request</span>
+          </div>
+          <div>
+            <span>Entries</span>
+            <span>Untouched</span>
+          </div>
+        </dl>
+      </aside>
+    </div>
   )
 }

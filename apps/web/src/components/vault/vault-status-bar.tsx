@@ -2,8 +2,6 @@
 
 import Link from "next/link"
 import { useVault } from "@/hooks/use-vault"
-import { Button } from "@cipher/ui/components/button"
-import { Lock, Settings, ShieldCheck } from "lucide-react"
 
 export function VaultStatusBar() {
   const { status, autoLockMinutes, lockVault } = useVault()
@@ -11,42 +9,34 @@ export function VaultStatusBar() {
   if (status !== "unlocked") return null
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card/60 px-4 py-3 shadow-sm backdrop-blur-sm">
-      <div className="flex items-center gap-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
-          <ShieldCheck className="h-4 w-4" />
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <span
-              data-testid="vault-unlocked-status"
-              className="text-xs font-semibold tracking-wide uppercase text-emerald-600 dark:text-emerald-400"
-            >
-              Vault Unlocked
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Auto-locks after {autoLockMinutes} min of inactivity
-          </p>
-        </div>
+    <div
+      style={{ borderBottom: "1px solid var(--hair)" }}
+      className="flex flex-wrap items-center justify-between gap-4 bg-[var(--well)] px-6 py-2.5"
+    >
+      <div className="flex items-center gap-3 font-mono text-[10px] tracking-[.16em] uppercase">
+        <span className="h-[7px] w-[7px] flex-none bg-[var(--ink)]" />
+        <span data-testid="vault-unlocked-status" className="font-bold">
+          Vault Unlocked
+        </span>
+        <span className="text-[var(--ink-3)]">
+          Auto-lock {autoLockMinutes}:00 · all tabs
+        </span>
       </div>
 
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/vault/settings">
-            <Settings className="mr-1.5 h-3.5 w-3.5" />
-            Settings
-          </Link>
-        </Button>
-        <Button
-          variant="destructive"
-          size="sm"
-          onClick={lockVault}
-          className="gap-1.5"
+        <Link
+          href="/vault/settings"
+          className="border border-[var(--hair)] px-3 py-1.5 font-mono text-[10px] tracking-[.16em] uppercase text-[var(--ink-2)] no-underline transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
         >
-          <Lock className="h-3.5 w-3.5" />
+          Settings
+        </Link>
+        <button
+          type="button"
+          onClick={lockVault}
+          className="border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 font-mono text-[10px] tracking-[.16em] uppercase text-[var(--paper)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)]"
+        >
           Lock Vault
-        </Button>
+        </button>
       </div>
     </div>
   )

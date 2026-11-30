@@ -1,9 +1,4 @@
-import Link from "next/link"
-
-import { AuthCard } from "@/components/auth-card"
-import { FormAlert } from "@/components/form-alert"
 import { safeNext } from "@/lib/validation"
-
 import { SignInForm } from "./sign-in-form"
 
 export default async function SignInPage({
@@ -25,24 +20,5 @@ export default async function SignInPage({
     notice = "Password updated. Sign in with your new password."
   }
 
-  return (
-    <AuthCard
-      title="Sign in"
-      description="Use your account email and password."
-      footer={
-        <p>
-          No account?{" "}
-          <Link href="/sign-up" className="underline underline-offset-4">
-            Sign up
-          </Link>
-        </p>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <FormAlert message={notice} variant="default" />
-        <FormAlert message={error} />
-        <SignInForm next={safeNext(one("next"))} />
-      </div>
-    </AuthCard>
-  )
+  return <SignInForm next={safeNext(one("next"))} notice={notice} initError={error} />
 }

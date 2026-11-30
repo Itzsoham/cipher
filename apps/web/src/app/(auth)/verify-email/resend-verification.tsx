@@ -3,8 +3,6 @@
 import { useState } from "react"
 import { toast } from "sonner"
 
-import { Button } from "@cipher/ui/components/button"
-
 import { authClient } from "@/lib/auth-client"
 
 export function ResendVerification({ email }: { email: string }) {
@@ -22,8 +20,13 @@ export function ResendVerification({ email }: { email: string }) {
   }
 
   return (
-    <Button variant="outline" onClick={resend} disabled={pending}>
-      Resend email
-    </Button>
+    <button
+      type="button"
+      className="cl-btn-line"
+      onClick={resend}
+      disabled={pending}
+    >
+      {pending ? "Sending…" : "Resend email"}
+    </button>
   )
 }

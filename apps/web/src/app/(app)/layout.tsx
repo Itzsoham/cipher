@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import { requireSession } from "@/lib/session"
 import { VaultProvider } from "@/contexts/vault-context"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 import { SignOutButton } from "./sign-out-button"
 
@@ -15,27 +16,55 @@ export default async function AppLayout({
 
   return (
     <VaultProvider>
-      <div className="flex min-h-svh flex-col">
-        <header className="flex items-center justify-between gap-4 border-b px-6 py-3">
-          <nav className="flex items-center gap-4 text-sm">
-            <Link href="/vault" className="font-mono tracking-widest uppercase">
+      <div className="flex min-h-svh flex-col bg-[var(--paper)] text-[var(--ink)]">
+        <header
+          style={{ borderBottom: "2px solid var(--line)" }}
+          className="sticky top-0 z-40 flex h-[60px] items-center justify-between gap-4 bg-[var(--paper)] px-6"
+        >
+          <nav className="flex items-center gap-6">
+            <Link
+              href="/vault"
+              className="flex items-center gap-2.5 font-sans text-[17px] font-black uppercase tracking-[-0.035em] no-underline"
+            >
               Cipher
+              <span className="font-mono text-[9px] font-normal tracking-[.2em] text-[var(--ink-3)]">
+                REV 2.6
+              </span>
             </Link>
-            <Link href="/vault" className="text-muted-foreground hover:text-foreground">
-              Vault
-            </Link>
-            <Link href="/settings/security" className="text-muted-foreground hover:text-foreground">
-              Security
-            </Link>
+            <div className="flex items-center gap-1 border-l border-[var(--hair)] pl-5 font-mono text-[10px] tracking-[.14em] uppercase">
+              <Link
+                href="/vault"
+                className="px-3 py-2 text-[var(--ink-2)] no-underline transition-colors hover:text-[var(--ink)]"
+              >
+                Vault
+              </Link>
+              <Link
+                href="/vault/settings"
+                className="px-3 py-2 text-[var(--ink-2)] no-underline transition-colors hover:text-[var(--ink)]"
+              >
+                Backup
+              </Link>
+              <Link
+                href="/settings/security"
+                className="px-3 py-2 text-[var(--ink-2)] no-underline transition-colors hover:text-[var(--ink)]"
+              >
+                Security
+              </Link>
+            </div>
           </nav>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-muted-foreground" data-testid="account-email">
+
+          <div className="flex items-center gap-3">
+            <span
+              className="hidden font-mono text-[10px] tracking-[.08em] text-[var(--ink-3)] sm:inline"
+              data-testid="account-email"
+            >
               {user.email}
             </span>
+            <ThemeToggle />
             <SignOutButton />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-3xl flex-1 p-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1280px] flex-1">{children}</main>
       </div>
     </VaultProvider>
   )

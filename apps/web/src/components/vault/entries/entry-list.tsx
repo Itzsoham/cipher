@@ -8,19 +8,11 @@ import {
   isDecryptFailed,
 } from "@/lib/vault/entry-types"
 import { formatBytes } from "@/lib/vault/file-client"
-import { Button } from "@cipher/ui/components/button"
-import { Input } from "@cipher/ui/components/input"
 import {
-  AlertTriangle,
   CheckSquare,
   Copy,
-  FileText,
-  KeyRound,
   Loader2,
-  Plus,
-  Search,
   Square,
-  StickyNote,
   Trash2,
   X,
 } from "lucide-react"
@@ -81,56 +73,55 @@ export function EntryList() {
   }
 
   return (
-    <div className="flex h-full flex-col border-r bg-card/50">
-      {/* Top Header & Actions */}
-      <div className="space-y-3 border-b p-3">
-        <div className="flex items-center justify-between">
+    <div className="flex h-full flex-col bg-[var(--paper)]">
+      {/* Ledger Header & Actions */}
+      <div className="space-y-3 border-b border-[var(--hair)] p-4">
+        <div className="flex items-baseline justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold">Vault Entries</h2>
-            <p className="text-[11px] text-muted-foreground">
-              {filteredEntries.length}{" "}
+            <h2 className="text-[12px] font-extrabold tracking-[.02em] uppercase">
+              Vault Entries
+            </h2>
+            <p className="font-mono text-[9px] tracking-[.16em] uppercase text-[var(--ink-3)]">
+              {String(filteredEntries.length).padStart(2, "0")} / 5000{" "}
               {filteredEntries.length === 1 ? "entry" : "entries"}
             </p>
           </div>
           <div className="flex items-center gap-1.5">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
+            <button
+              type="button"
+              className="border border-[var(--hair)] px-2.5 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
               onClick={() => {
                 setIsBulkSelecting((prev) => !prev)
                 setSelectedIds(new Set())
               }}
             >
               {isBulkSelecting ? "Done" : "Select"}
-            </Button>
-            <Button
-              size="sm"
-              className="h-8 gap-1 text-xs"
+            </button>
+            <button
+              type="button"
+              className="border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase text-[var(--paper)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)]"
               onClick={() => setCreateDialogOpen(true)}
             >
-              <Plus className="size-3.5" />
               New Entry
-            </Button>
+            </button>
           </div>
         </div>
 
-        {/* Search Bar */}
-        <div className="relative">
-          <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
-          <Input
+        {/* Search Bar (underline style) */}
+        <div className="relative flex items-center">
+          <input
             placeholder="Search titles, usernames, notes..."
             value={searchQuery}
             spellCheck={false}
             autoComplete="off"
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-8 bg-background pr-8 pl-8 text-xs"
+            className="w-full border-0 border-b border-[var(--ink-3)] bg-transparent py-1.5 pr-6 font-mono text-[11px] tracking-[.04em] text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:border-b-[var(--ink)] focus:outline-none"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute top-2.5 right-2.5 text-muted-foreground hover:text-foreground"
+              className="absolute right-0 text-[var(--ink-3)] hover:text-[var(--ink)]"
             >
               <X className="size-3.5" />
             </button>
@@ -138,7 +129,7 @@ export function EntryList() {
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex rounded-md bg-muted p-0.5 text-xs">
+        <div className="grid grid-cols-4 border border-[var(--hair)]">
           {(
             [
               { id: "all", label: "All" },
@@ -146,33 +137,36 @@ export function EntryList() {
               { id: "secure_note", label: "Notes" },
               { id: "file", label: "Files" },
             ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={`flex-1 rounded py-1 text-center font-medium transition-colors ${
-                filterType === tab.id
-                  ? "bg-background text-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              onClick={() => setFilterType(tab.id as "all" | EntryType)}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ).map((tab) => {
+            const active = filterType === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                className={`border-r border-[var(--hair)] py-1.5 text-center font-mono text-[9px] tracking-[.12em] uppercase transition-colors last:border-r-0 ${
+                  active
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "text-[var(--ink-2)] hover:bg-[var(--surface)]"
+                }`}
+                onClick={() => setFilterType(tab.id as "all" | EntryType)}
+              >
+                {tab.label}
+              </button>
+            )
+          })}
         </div>
 
         {/* Bulk Action Bar */}
         {isBulkSelecting && (
-          <div className="flex items-center justify-between rounded-md bg-muted/70 p-2 text-xs">
+          <div className="flex items-center justify-between border border-[var(--hair)] bg-[var(--surface)] p-2 font-mono text-[10px] tracking-[.08em] uppercase">
             <button
               type="button"
               onClick={handleSelectAll}
-              className="flex items-center gap-1.5 font-medium hover:text-primary"
+              className="flex items-center gap-1.5 hover:text-[var(--ink)]"
             >
               {selectedIds.size === filteredEntries.length &&
               filteredEntries.length > 0 ? (
-                <CheckSquare className="size-3.5 text-primary" />
+                <CheckSquare className="size-3.5" />
               ) : (
                 <Square className="size-3.5" />
               )}
@@ -180,10 +174,9 @@ export function EntryList() {
                 ? "Deselect All"
                 : "Select All"}
             </button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="h-6 gap-1 px-2 text-[11px]"
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 border border-[var(--accent)] bg-[var(--accent)] px-2.5 py-1 text-[9.5px] text-[var(--paper)] disabled:opacity-40"
               disabled={selectedIds.size === 0 || isBulkDeleting}
               onClick={handleBulkDelete}
             >
@@ -193,32 +186,39 @@ export function EntryList() {
                 <Trash2 className="size-3" />
               )}
               Delete ({selectedIds.size})
-            </Button>
+            </button>
           </div>
         )}
       </div>
 
       {/* Entry List Items */}
-      <div className="flex-1 divide-y divide-border/50 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto">
         {isLoading ? (
-          <div className="flex h-32 items-center justify-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="size-4 animate-spin text-primary" />
+          <div className="flex h-32 items-center justify-center gap-2 font-mono text-[10px] tracking-[.12em] uppercase text-[var(--ink-3)]">
+            <Loader2 className="size-3.5 animate-spin" />
             Decrypting vault entries...
           </div>
         ) : filteredEntries.length === 0 ? (
-          <div className="p-8 text-center text-xs text-muted-foreground">
+          <div className="p-6 font-mono text-[10px] tracking-[.1em] uppercase text-[var(--ink-3)]">
             {searchQuery
               ? `No entries found matching "${searchQuery}"`
               : 'No entries in this view. Click "New Entry" to get started.'}
           </div>
         ) : (
-          filteredEntries.map((entry) => {
+          filteredEntries.map((entry, idx) => {
             const isSelected = selectedId === entry.id
             const isChecked = selectedIds.has(entry.id)
             const failed = isDecryptFailed(entry)
+            const num = String(idx + 1).padStart(2, "0")
 
             let title = "Damaged Entry"
             let subtitle = ""
+            const kindLabel =
+              entry.type === "password"
+                ? "Password"
+                : entry.type === "file"
+                  ? "File"
+                  : "Note"
 
             if (!failed) {
               if (entry.type === "file") {
@@ -245,79 +245,79 @@ export function EntryList() {
                     setSelectedId(entry.id)
                   }
                 }}
-                className={`group flex cursor-pointer items-center justify-between p-3 text-left transition-colors select-none ${
+                className={`group grid w-full cursor-pointer grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-[var(--hair)] px-4 py-3 text-left transition-colors select-none ${
                   isSelected
-                    ? "bg-accent text-accent-foreground"
-                    : "hover:bg-muted/50"
-                } ${failed ? "border-l-4 border-l-destructive bg-destructive/5" : ""}`}
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "hover:bg-[var(--surface)]"
+                } ${failed ? "border-l-2 border-l-[var(--accent)]" : ""}`}
               >
-                <div className="flex min-w-0 items-center gap-3 pr-2">
-                  {isBulkSelecting ? (
-                    <button
-                      type="button"
-                      onClick={(e) => toggleSelect(entry.id, e)}
-                      className="shrink-0 text-muted-foreground hover:text-foreground"
-                    >
-                      {isChecked ? (
-                        <CheckSquare className="size-4 text-primary" />
-                      ) : (
-                        <Square className="size-4" />
-                      )}
-                    </button>
-                  ) : (
-                    <div
-                      className={`flex size-8 shrink-0 items-center justify-center rounded-md ${
-                        failed
-                          ? "bg-destructive/20 text-destructive"
-                          : "bg-muted text-muted-foreground group-hover:text-foreground"
-                      }`}
-                    >
-                      {failed ? (
-                        <AlertTriangle className="size-4" />
-                      ) : entry.type === "password" ? (
-                        <KeyRound className="size-4" />
-                      ) : entry.type === "file" ? (
-                        <FileText className="size-4" />
-                      ) : (
-                        <StickyNote className="size-4" />
-                      )}
-                    </div>
-                  )}
-
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className={`truncate text-sm font-medium ${
-                        failed ? "font-semibold text-destructive" : ""
-                      }`}
-                    >
-                      {failed ? "Could Not Decrypt" : title}
-                    </p>
-                    {subtitle && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {subtitle}
-                      </p>
+                {isBulkSelecting ? (
+                  <button
+                    type="button"
+                    onClick={(e) => toggleSelect(entry.id, e)}
+                    className="shrink-0"
+                  >
+                    {isChecked ? (
+                      <CheckSquare className="size-4" />
+                    ) : (
+                      <Square className="size-4" />
                     )}
-                  </div>
+                  </button>
+                ) : (
+                  <span
+                    className={`font-mono text-[9.5px] ${
+                      failed
+                        ? "text-[var(--accent-text)]"
+                        : "text-[var(--ink-3)]"
+                    }`}
+                  >
+                    {num}
+                  </span>
+                )}
+
+                <div className="min-w-0">
+                  <b
+                    className={`block truncate text-[13px] font-bold tracking-[-0.012em] ${
+                      failed ? "text-[var(--accent-text)]" : ""
+                    }`}
+                  >
+                    {failed ? "Could Not Decrypt" : title}
+                  </b>
+                  {subtitle && (
+                    <span className="mt-0.5 block truncate font-mono text-[9.5px] tracking-[.05em] text-[var(--ink-3)]">
+                      {subtitle}
+                    </span>
+                  )}
                 </div>
 
-                {!failed &&
-                  entry.type === "password" &&
-                  entry.data.password && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        copyToClipboard(entry.data.password!, {
-                          label: "Password",
-                        })
-                      }}
-                      title="Quick copy password"
-                    >
-                      <Copy className="size-3.5" />
-                    </Button>
-                  )}
+                <div className="flex items-center gap-1.5">
+                  {!failed &&
+                    entry.type === "password" &&
+                    entry.data.password && (
+                      <button
+                        type="button"
+                        className="p-1 opacity-0 transition-opacity group-hover:opacity-100"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          copyToClipboard(entry.data.password!, {
+                            label: "Password",
+                          })
+                        }}
+                        title="Quick copy password"
+                      >
+                        <Copy className="size-3.5" />
+                      </button>
+                    )}
+                  <span
+                    className={`font-mono text-[8.5px] tracking-[.14em] uppercase ${
+                      entry.type === "file"
+                        ? "text-[var(--accent-text)]"
+                        : "text-[var(--ink-3)]"
+                    }`}
+                  >
+                    {kindLabel}
+                  </span>
+                </div>
               </div>
             )
           })

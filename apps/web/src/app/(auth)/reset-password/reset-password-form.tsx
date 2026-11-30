@@ -6,11 +6,6 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
-import { Button } from "@cipher/ui/components/button"
-import { FieldGroup } from "@cipher/ui/components/field"
-
-import { FormAlert } from "@/components/form-alert"
-import { FormField } from "@/components/form-field"
 import { authClient } from "@/lib/auth-client"
 import { newPassword } from "@/lib/validation"
 
@@ -24,6 +19,7 @@ const schema = z
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { password: "", confirm: "" },
@@ -31,40 +27,40 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   async function onSubmit(values: z.infer<typeof schema>) {
     setError(null)
-    const { error } = await authClient.resetPassword({
-      newPassword: values.password,
-      token,
-    })
-    if (error) {
-      setError(error.message ?? "Could not reset the password.")
-      return
+    setSubmitting(true)
+    try {
+      const { error } = await authClient.resetPassword({ newPassword: values.password, token })
+      if (error) {
+        setError(error.message ?? "Could not reset the password.")
+        return
+      }
+      router.push("/sign-in?reset=1")
+    } finally {
+      setSubmitting(false)
     }
-    router.push("/sign-in?reset=1")
   }
 
   return (
-    <form method="post" onSubmit={form.handleSubmit(onSubmit)} noValidate>
-      <FieldGroup>
-        <FormAlert message={error} />
-        <FormField
-          control={form.control}
-          name="password"
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          description="At least 12 characters."
-        />
-        <FormField
-          control={form.control}
-          name="confirm"
-          label="Confirm new password"
-          type="password"
-          autoComplete="new-password"
-        />
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-          Update password
-        </Button>
-      </FieldGroup>
+    <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      {error && (
+        <div role="alert" className="mb-4 border-l-2 p-3 font-mono text-[11px]" style={{ borderColor: "var(--accent)", background: "var(--surface)", color: "var(--accent-text)" }}>
+          {error}
+        </div>
+      )}
+      <div className="cl-field">
+        <label className="cl-label" htmlFor="rp-p1">New password</label>
+        <input id="rp-p1" className="cl-input" type="password" autoComplete="new-password" {...form.register("password")} />
+        <p className="cl-help">At least 12 characters. Must differ from your master password.</p>
+        {form.formState.errors.password && <p className="cl-err">{form.formState.errors.password.message}</p>}
+      </div>
+      <div className="cl-field">
+        <label className="cl-label" htmlFor="rp-p2">Confirm new password</label>
+        <input id="rp-p2" className="cl-input" type="password" autoComplete="new-password" {...form.register("confirm")} />
+        {form.formState.errors.confirm && <p className="cl-err">{form.formState.errors.confirm.message}</p>}
+      </div>
+      <button className="cl-btn-solid" type="submit" disabled={submitting}>
+        {submitting ? "Updating…" : "Update password"}
+      </button>
     </form>
   )
 }

@@ -2,19 +2,7 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
-import { Button } from "@cipher/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@cipher/ui/components/card"
-import { Input } from "@cipher/ui/components/input"
-import { Label } from "@cipher/ui/components/label"
 import { useVault } from "@/hooks/use-vault"
-import { KeyRound, Lock, Loader2 } from "lucide-react"
 
 interface UnlockModalProps {
   onSwitchToRecovery?: () => void
@@ -46,28 +34,36 @@ export function UnlockModal({ onSwitchToRecovery }: UnlockModalProps) {
   }
 
   return (
-    <Card className="mx-auto max-w-md">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <Lock className="h-5 w-5 text-primary" />
-          <CardTitle>Unlock Your Vault</CardTitle>
-        </div>
-        <CardDescription>
-          Enter your master password to decrypt your session Vault Key.
-        </CardDescription>
-      </CardHeader>
-      <form onSubmit={handleUnlock}>
-        <CardContent className="space-y-4">
-          {error && (
-            <div className="rounded-md bg-destructive/15 p-3 text-xs text-destructive">
-              {error}
-            </div>
-          )}
+    <div className="auth-shell">
+      <div className="auth-form">
+        <div className="cl-stamp">Vault locked</div>
+        <h3 className="auth-title">Unlock Your Vault</h3>
+        <p className="auth-lede">
+          Enter your master password to derive the wrapping key and decrypt your
+          session Vault Key in this browser.
+        </p>
 
-          <div className="space-y-2">
-            <Label htmlFor="unlock-password">Master Password</Label>
-            <Input
+        {error && (
+          <div
+            className="mb-4 border-l-2 p-3 font-mono text-[11px] leading-relaxed"
+            style={{
+              borderColor: "var(--accent)",
+              background: "var(--surface)",
+              color: "var(--accent-text)",
+            }}
+          >
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleUnlock} className="max-w-[460px]">
+          <div className="cl-field">
+            <label className="cl-label" htmlFor="unlock-password">
+              Master Password
+            </label>
+            <input
               id="unlock-password"
+              className="cl-input"
               type="password"
               placeholder="Enter master password"
               value={password}
@@ -76,41 +72,59 @@ export function UnlockModal({ onSwitchToRecovery }: UnlockModalProps) {
               autoFocus
               autoComplete="current-password"
             />
+            <p className="cl-help">
+              Never transmitted. Verified locally by the AES-256-GCM tag.
+            </p>
           </div>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-3">
-          <Button
+
+          <button
             type="submit"
-            className="w-full"
+            className="cl-btn-solid"
             disabled={!password || isUnlocking}
           >
-            {isUnlocking ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Unlocking Vault...
-              </>
-            ) : (
-              <>
-                <KeyRound className="mr-2 h-4 w-4" />
-                Unlock Vault
-              </>
-            )}
-          </Button>
+            {isUnlocking ? "Unlocking Vault..." : "Unlock Vault"}
+          </button>
 
           {onSwitchToRecovery && (
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              className="text-xs text-muted-foreground"
-              onClick={onSwitchToRecovery}
-              disabled={isUnlocking}
-            >
-              Forgot master password? Use recovery key
-            </Button>
+            <p className="cl-alt">
+              <button
+                type="button"
+                className="cl-link border-0 bg-transparent p-0 font-mono text-[10px] tracking-[.08em] uppercase text-[var(--ink-3)]"
+                onClick={onSwitchToRecovery}
+                disabled={isUnlocking}
+              >
+                Forgot master password? Use recovery key
+              </button>
+            </p>
           )}
-        </CardFooter>
-      </form>
-    </Card>
+        </form>
+      </div>
+
+      <aside className="auth-side">
+        <div className="cl-stamp">On lock</div>
+        <dl className="cl-info-dl">
+          <div>
+            <span>Vault key</span>
+            <span>Dropped from memory</span>
+          </div>
+          <div>
+            <span>Entries &amp; index</span>
+            <span>Purged</span>
+          </div>
+          <div>
+            <span>Other tabs</span>
+            <span>Synced via BroadcastChannel</span>
+          </div>
+          <div>
+            <span>KDF</span>
+            <span>Argon2id · Worker</span>
+          </div>
+        </dl>
+        <div className="cl-foot">
+          <span>Non-extractable CryptoKey</span>
+          <span>No verifier stored</span>
+        </div>
+      </aside>
+    </div>
   )
 }
