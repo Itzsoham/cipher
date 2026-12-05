@@ -26,7 +26,10 @@
     "LOCAL_STORAGE_SECRET",
     "CRON_SECRET",
     "VERCEL",
-    "VERCEL_ENV"
+    "VERCEL_ENV",
+    "VERCEL_URL",
+    "VERCEL_BRANCH_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL"
   ],
   "tasks": {
     "db:generate": {

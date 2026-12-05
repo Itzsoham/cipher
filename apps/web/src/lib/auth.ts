@@ -24,8 +24,24 @@ const rate = (max: number) => (e2e ? { window: 60, max: max * 100 } : { window: 
 const rateLong = (max: number) =>
   e2e ? { window: 300, max: max * 100 } : { window: 300, max }
 
+function getTrustedOrigins(): string[] {
+  const origins = new Set<string>()
+  const addOrigin = (val?: string) => {
+    if (!val) return
+    const trimmed = val.trim().replace(/\/+$/, "")
+    if (!trimmed) return
+    origins.add(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`)
+  }
+  addOrigin(process.env.BETTER_AUTH_URL)
+  addOrigin(process.env.VERCEL_URL)
+  addOrigin(process.env.VERCEL_BRANCH_URL)
+  addOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL)
+  return Array.from(origins)
+}
+
 export const auth = betterAuth({
   appName: "Cipher",
+  trustedOrigins: getTrustedOrigins(),
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,
