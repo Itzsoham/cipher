@@ -69,7 +69,9 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
   const [filterType, setFilterType] = React.useState<"all" | EntryType>("password")
   const [filterTitle, setFilterTitle] = React.useState<string | null>(null)
   const [searchQuery, setSearchQuery] = React.useState<string>("")
-  const [isLoading, setIsLoading] = React.useState<boolean>(false)
+  const [isLoading, setIsLoading] = React.useState<boolean>(
+    Boolean(vk && userId)
+  )
   const [error, setError] = React.useState<string | null>(null)
 
   const clearEntries = React.useCallback(() => {

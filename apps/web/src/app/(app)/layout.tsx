@@ -55,13 +55,13 @@ export default async function AppLayout({
           </nav>
 
           <div className="flex items-center gap-3">
-            <HeaderSearchButton />
             <span
               className="hidden font-mono text-[10px] tracking-[.08em] text-[var(--ink-3)] sm:inline"
               data-testid="account-email"
             >
               {user.email}
             </span>
+            <HeaderSearchButton />
             <ThemeToggle />
             <SignOutButton />
           </div>

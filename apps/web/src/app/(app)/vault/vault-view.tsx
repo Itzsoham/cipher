@@ -7,6 +7,7 @@ import { UnlockModal } from "@/components/vault/unlock-modal"
 import { RecoveryWizard } from "@/components/vault/recovery-wizard"
 import { VaultStatusBar } from "@/components/vault/vault-status-bar"
 import { EntryDashboard } from "@/components/vault/entries/entry-dashboard"
+import { LoadingSpinner } from "@/components/loading-spinner"
 
 interface VaultViewProps {
   user: {
@@ -21,12 +22,7 @@ export function VaultView({ user }: VaultViewProps) {
   const [showRecovery, setShowRecovery] = useState(false)
 
   if (status === "loading") {
-    return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 font-mono text-[10px] tracking-[.16em] uppercase text-[var(--ink-3)]">
-        <span className="h-2 w-2 animate-pulse bg-[var(--ink)]" />
-        <p>Connecting to secure vault...</p>
-      </div>
-    )
+    return <LoadingSpinner label="Connecting to secure vault..." />
   }
 
   if (status === "uninitialized") {

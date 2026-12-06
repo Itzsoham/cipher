@@ -115,7 +115,7 @@ export function EntryList({
             )}
             <button
               type="button"
-              className="border border-[var(--hair)] px-2.5 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+              className="border border-[var(--hair)] px-2.5 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase whitespace-nowrap text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
               onClick={() => {
                 setIsBulkSelecting((prev) => !prev)
                 setSelectedIds(new Set())
@@ -125,7 +125,7 @@ export function EntryList({
             </button>
             <button
               type="button"
-              className="border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase text-[var(--paper)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)]"
+              className="border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 font-mono text-[9.5px] tracking-[.14em] uppercase whitespace-nowrap text-[var(--paper)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)]"
               onClick={() => setCreateDialogOpen(true)}
             >
               New Entry

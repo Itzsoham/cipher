@@ -130,8 +130,8 @@ function EntryDashboardInner() {
       <div
         className={`grid flex-1 grid-cols-1 overflow-hidden ${
           showFilters
-            ? "md:grid-cols-[204px_336px_minmax(0,1fr)]"
-            : "md:grid-cols-[336px_minmax(0,1fr)]"
+            ? "md:grid-cols-[204px_420px_minmax(0,1fr)]"
+            : "md:grid-cols-[420px_minmax(0,1fr)]"
         }`}
       >
         {/* Collapsible Left Rail for Type & Category Tabs */}
