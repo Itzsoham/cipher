@@ -204,7 +204,7 @@ export function EntryList({
                 subtitle = entry.data.username || entry.data.url || ""
               } else {
                 title = entry.data.title
-                subtitle = entry.data.text.slice(0, 40)
+                subtitle = entry.data.category?.trim() || "Encrypted note"
               }
             }
 
@@ -267,18 +267,28 @@ export function EntryList({
 
                 <div className="flex items-center gap-1.5">
                   {!failed &&
-                    entry.type === "password" &&
-                    entry.data.password && (
+                    ((entry.type === "password" && entry.data.password) ||
+                      (entry.type === "secure_note" && entry.data.text)) && (
                       <button
                         type="button"
                         className="p-1 opacity-0 transition-opacity group-hover:opacity-100"
                         onClick={(e) => {
                           e.stopPropagation()
-                          copyToClipboard(entry.data.password!, {
-                            label: "Password",
-                          })
+                          if (entry.type === "password") {
+                            copyToClipboard(entry.data.password!, {
+                              label: "Password",
+                            })
+                          } else if (entry.type === "secure_note") {
+                            copyToClipboard(entry.data.text, {
+                              label: "Note Content",
+                            })
+                          }
                         }}
-                        title="Quick copy password"
+                        title={
+                          entry.type === "password"
+                            ? "Quick copy password"
+                            : "Quick copy note"
+                        }
                       >
                         <Copy className="size-3.5" />
                       </button>

@@ -36,6 +36,7 @@ export interface PasswordEntryPayload {
 
 export interface SecureNoteEntryPayload {
   title: string
+  category?: string
   text: string
   customFields?: CustomField[]
 }

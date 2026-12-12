@@ -60,6 +60,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
         const d = entry.data
         return (
           d.title.toLowerCase().includes(q) ||
+          Boolean(d.category && d.category.toLowerCase().includes(q)) ||
           Boolean(d.text && d.text.toLowerCase().includes(q)) ||
           Boolean(
             d.customFields?.some(
@@ -145,7 +146,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
                     subtitle = entry.data.username || entry.data.url || ""
                   } else {
                     title = entry.data.title
-                    subtitle = entry.data.text.slice(0, 48)
+                    subtitle = entry.data.category?.trim() || "Encrypted note"
                   }
                 }
                 const kindLabel =

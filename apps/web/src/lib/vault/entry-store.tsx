@@ -26,6 +26,7 @@ interface EntryContextValue {
   entries: DecryptedVaultEntry[]
   filteredEntries: DecryptedVaultEntry[]
   titleCategories: TitleCategory[]
+  passwordCategories: TitleCategory[]
   selectedId: string | null
   selectedEntry: DecryptedVaultEntry | null
   vk: CryptoKey | null
@@ -66,9 +67,14 @@ interface EntryProviderProps {
 export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
   const [entries, setEntries] = React.useState<DecryptedVaultEntry[]>([])
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
-  const [filterType, setFilterType] = React.useState<"all" | EntryType>("password")
+  const [filterType, setFilterTypeState] = React.useState<"all" | EntryType>("password")
   const [filterTitle, setFilterTitle] = React.useState<string | null>(null)
   const [searchQuery, setSearchQuery] = React.useState<string>("")
+
+  const setFilterType = React.useCallback((next: "all" | EntryType) => {
+    setFilterTypeState(next)
+    setFilterTitle(null)
+  }, [])
   const [isLoading, setIsLoading] = React.useState<boolean>(
     Boolean(vk && userId)
   )
@@ -126,7 +132,9 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
 
   const addFileEntry = React.useCallback((entry: DecryptedVaultEntry) => {
     setEntries((prev) => [entry, ...prev])
-    setFilterType((prev) => (prev === "all" || prev === entry.type ? prev : entry.type))
+    setFilterTypeState((prev) =>
+      prev === "all" || prev === entry.type ? prev : entry.type
+    )
     setSelectedId(entry.id)
   }, [])
 
@@ -145,7 +153,9 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
       })
 
       setEntries((prev) => [newEntry, ...prev])
-      setFilterType((prev) => (prev === "all" || prev === type ? prev : type))
+      setFilterTypeState((prev) =>
+        prev === "all" || prev === type ? prev : type
+      )
       setSelectedId(newEntry.id)
       return newEntry
     },
@@ -231,18 +241,15 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
     [entries, selectedId]
   )
 
-  const titleCategories = React.useMemo<TitleCategory[]>(() => {
+  const passwordCategories = React.useMemo<TitleCategory[]>(() => {
     const map = new Map<string, TitleCategory>()
     for (const entry of entries) {
-      if (isDecryptFailed(entry) || entry.type === "file") continue
+      if (isDecryptFailed(entry) || entry.type !== "password") continue
       const rawTitle = entry.data.title?.trim()
       if (!rawTitle) continue
       const key = rawTitle.toLowerCase()
       const existing = map.get(key)
-      const entryUrl =
-        entry.type === "password" && entry.data.url?.trim()
-          ? entry.data.url.trim()
-          : undefined
+      const entryUrl = entry.data.url?.trim() || undefined
       if (existing) {
         existing.count += 1
         if (!existing.url && entryUrl) {
@@ -261,6 +268,42 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
     )
   }, [entries])
 
+  const titleCategories = React.useMemo<TitleCategory[]>(() => {
+    const map = new Map<string, TitleCategory>()
+    for (const entry of entries) {
+      if (isDecryptFailed(entry) || entry.type === "file") continue
+      if (filterType !== "all" && entry.type !== filterType) continue
+
+      const label =
+        entry.type === "password"
+          ? entry.data.title?.trim()
+          : entry.data.category?.trim()
+      if (!label) continue
+
+      const key = label.toLowerCase()
+      const existing = map.get(key)
+      const entryUrl =
+        entry.type === "password" && entry.data.url?.trim()
+          ? entry.data.url.trim()
+          : undefined
+      if (existing) {
+        existing.count += 1
+        if (!existing.url && entryUrl) {
+          existing.url = entryUrl
+        }
+      } else {
+        map.set(key, {
+          title: label,
+          count: 1,
+          url: entryUrl,
+        })
+      }
+    }
+    return Array.from(map.values()).sort((a, b) =>
+      a.title.localeCompare(b.title, undefined, { sensitivity: "base" })
+    )
+  }, [entries, filterType])
+
   // Filtered & searched entries computation
   const filteredEntries = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -272,10 +315,14 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
         return false
       }
 
-      // 2. Filter by title category
+      // 2. Filter by category (password title or secure_note category)
       if (targetTitle) {
         if (isDecryptFailed(entry) || entry.type === "file") return false
-        if (entry.data.title.trim().toLowerCase() !== targetTitle) return false
+        const entryCat =
+          entry.type === "password"
+            ? entry.data.title.trim().toLowerCase()
+            : (entry.data.category?.trim() || "").toLowerCase()
+        if (entryCat !== targetTitle) return false
       }
 
       // 3. If no search query, include all
@@ -306,10 +353,11 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
         return false
       }
 
-      // Secure Note entries: search in title, text. Never search custom hidden fields.
+      // Secure Note entries: search in title, category, text. Never search custom hidden fields.
       if (entry.type === "secure_note") {
         const d = entry.data
         if (d.title.toLowerCase().includes(q)) return true
+        if (d.category && d.category.toLowerCase().includes(q)) return true
         if (d.text && d.text.toLowerCase().includes(q)) return true
         if (
           d.customFields?.some(
@@ -353,6 +401,7 @@ export function EntryProvider({ vk, userId, children }: EntryProviderProps) {
     entries,
     filteredEntries,
     titleCategories,
+    passwordCategories,
     selectedId,
     selectedEntry,
     vk,

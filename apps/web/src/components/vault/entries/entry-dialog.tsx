@@ -55,7 +55,7 @@ function EntryDialogForm({
   entryToEdit?: DecryptedVaultEntry | null
   onOpenChange: (open: boolean) => void
 }) {
-  const { addEntry, addFileEntry, editEntry, titleCategories, vk, userId } =
+  const { addEntry, addFileEntry, editEntry, passwordCategories, vk, userId } =
     useEntries()
   const isEditing = Boolean(entryToEdit)
 
@@ -111,6 +111,15 @@ function EntryDialogForm({
     return ""
   })
 
+  const [noteCategory, setNoteCategory] = React.useState(() => {
+    if (entryToEdit && !("error" in entryToEdit) && entryToEdit.type === "secure_note") {
+      return entryToEdit.data.category || ""
+    }
+    return ""
+  })
+
+  const [showNoteText, setShowNoteText] = React.useState(!isEditing)
+
   const [customFields, setCustomFields] = React.useState<CustomField[]>(() => {
     if (entryToEdit && !("error" in entryToEdit)) {
       if ("customFields" in entryToEdit.data && Array.isArray(entryToEdit.data.customFields)) {
@@ -146,15 +155,17 @@ function EntryDialogForm({
   }, [])
 
   const matchingCategories = React.useMemo(() => {
+    if (type !== "password") return []
     const q = title.trim().toLowerCase()
-    if (!q) return titleCategories
-    return titleCategories.filter((c) => c.title.toLowerCase().includes(q))
-  }, [title, titleCategories])
+    if (!q) return passwordCategories
+    return passwordCategories.filter((c) => c.title.toLowerCase().includes(q))
+  }, [type, title, passwordCategories])
 
   const hasExactCategory = React.useMemo(() => {
+    if (type !== "password") return true
     const q = title.trim().toLowerCase()
-    return q.length > 0 && titleCategories.some((c) => c.title.toLowerCase() === q)
-  }, [title, titleCategories])
+    return q.length > 0 && passwordCategories.some((c) => c.title.toLowerCase() === q)
+  }, [type, title, passwordCategories])
 
   const handleSelectCategory = (cat: { title: string; url?: string }) => {
     setTitle(cat.title)
@@ -289,6 +300,7 @@ function EntryDialogForm({
       } else {
         const payload: SecureNoteEntryPayload = {
           title: title.trim(),
+          category: noteCategory.trim() || undefined,
           text: text,
           customFields: sanitizedCustomFields.length > 0 ? sanitizedCustomFields : undefined,
         }
@@ -636,19 +648,84 @@ function EntryDialogForm({
                     </div>
                   </>
                 ) : (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="entry-text">Secure Content *</Label>
-                    <textarea
-                      id="entry-text"
-                      required
-                      rows={6}
-                      placeholder="Write your secret notes, tokens, or recovery seeds here..."
-                      value={text}
-                      spellCheck={false}
-                      autoComplete="off"
-                      onChange={(e) => setText(e.target.value)}
-                      className="w-full font-mono rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="entry-note-category">
+                        Category
+                      </Label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          "API Key",
+                          "Identity / ID",
+                          "Card / Bank",
+                          "Recovery",
+                          "General",
+                        ].map((preset) => {
+                          const active =
+                            noteCategory.trim().toLowerCase() ===
+                            preset.toLowerCase()
+                          return (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setNoteCategory(preset)}
+                              className={`border px-2.5 py-1 font-mono text-[9.5px] tracking-[.1em] uppercase transition-colors ${
+                                active
+                                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                                  : "border-[var(--hair)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                              }`}
+                            >
+                              {preset}
+                            </button>
+                          )
+                        })}
+                      </div>
+                      <Input
+                        id="entry-note-category"
+                        placeholder="Or type custom category (e.g. Gemini, PAN, Bank)"
+                        value={noteCategory}
+                        spellCheck={false}
+                        autoComplete="off"
+                        onChange={(e) => setNoteCategory(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="entry-text">Secure Content *</Label>
+                        <button
+                          type="button"
+                          onClick={() => setShowNoteText((prev) => !prev)}
+                          className="inline-flex items-center gap-1 font-mono text-[9.5px] tracking-[.1em] uppercase text-[var(--ink-2)] hover:text-[var(--ink)]"
+                        >
+                          {showNoteText ? (
+                            <>
+                              <EyeOff className="size-3" /> Hide
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="size-3" /> Show
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <textarea
+                        id="entry-text"
+                        required
+                        rows={5}
+                        placeholder="Write your API key, PAN/UAN, card details, or recovery seeds here..."
+                        value={text}
+                        spellCheck={false}
+                        autoComplete="off"
+                        onChange={(e) => setText(e.target.value)}
+                        style={
+                          showNoteText
+                            ? undefined
+                            : ({ WebkitTextSecurity: "disc" } as React.CSSProperties)
+                        }
+                        className="w-full border border-[var(--ink)] bg-[var(--well)] px-3 py-2 font-mono text-[12.5px] text-[var(--ink)] focus:outline-2 focus:outline-[var(--ink)]"
+                      />
+                    </div>
                   </div>
                 )}
               </>

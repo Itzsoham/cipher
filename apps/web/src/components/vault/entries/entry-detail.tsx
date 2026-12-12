@@ -44,6 +44,7 @@ export function EntryDetail({ entry }: EntryDetailProps) {
   const { removeEntry, vk, userId } = useEntries()
 
   const [passwordRevealed, setPasswordRevealed] = React.useState(false)
+  const [noteRevealed, setNoteRevealed] = React.useState(false)
   const [revealedCustomFields, setRevealedCustomFields] = React.useState<
     Record<number, boolean>
   >({})
@@ -61,7 +62,7 @@ export function EntryDetail({ entry }: EntryDetailProps) {
     revoke?: () => void
   } | null>(null)
 
-  // Auto-re-hide revealed password after 10 seconds
+  // Auto-re-hide revealed password or note after 10 seconds
   React.useEffect(() => {
     if (!passwordRevealed) return
     const timer = setTimeout(() => {
@@ -70,6 +71,15 @@ export function EntryDetail({ entry }: EntryDetailProps) {
 
     return () => clearTimeout(timer)
   }, [passwordRevealed])
+
+  React.useEffect(() => {
+    if (!noteRevealed) return
+    const timer = setTimeout(() => {
+      setNoteRevealed(false)
+    }, 10_000)
+
+    return () => clearTimeout(timer)
+  }, [noteRevealed])
 
   // Lock and unmount cleanup: revoke preview object URLs
   React.useEffect(() => {
@@ -220,7 +230,9 @@ export function EntryDetail({ entry }: EntryDetailProps) {
               ? "Password"
               : isFile
                 ? `File · ${formatBytes(entry.data.fileSize)}`
-                : "Secure Note"}{" "}
+                : entry.data.category?.trim()
+                  ? `Secure Note · ${entry.data.category.trim()}`
+                  : "Secure Note"}{" "}
             · Updated {new Date(entry.updatedAt).toLocaleDateString()}
           </div>
           <h2 className="mt-1 text-[26px] font-extrabold leading-[0.95] tracking-[-0.035em] uppercase">
@@ -440,20 +452,45 @@ export function EntryDetail({ entry }: EntryDetailProps) {
         /* Secure Note View */
         <div className="space-y-4 border-t-2 border-[var(--line)] pt-4">
           <div className="flex items-center justify-between font-mono text-[9.5px] tracking-[.16em] uppercase text-[var(--ink-3)]">
-            <span>Secure Content</span>
-            <button
-              type="button"
-              className="border border-[var(--hair)] px-2 py-0.5 text-[8.5px] text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)]"
-              onClick={() =>
-                copyToClipboard(entry.data.text, { label: "Note Content" })
-              }
-              title="Copy note"
-            >
-              Copy
-            </button>
+            <div className="flex items-center gap-2.5">
+              <span>Secure Content</span>
+              {noteRevealed && (
+                <span className="text-[8.5px] text-[var(--accent-text)]">
+                  Auto-hiding in 10s
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className="border border-[var(--hair)] p-1 text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                onClick={() => setNoteRevealed((prev) => !prev)}
+                title={
+                  noteRevealed
+                    ? "Hide note"
+                    : "Show note (auto-hides after 10s)"
+                }
+              >
+                {noteRevealed ? (
+                  <EyeOff className="size-3.5" />
+                ) : (
+                  <Eye className="size-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                className="border border-[var(--ink)] px-2 py-0.5 text-[8.5px] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                onClick={() =>
+                  copyToClipboard(entry.data.text, { label: "Note Content" })
+                }
+                title="Copy note"
+              >
+                Copy
+              </button>
+            </div>
           </div>
           <pre className="border border-[var(--hair)] bg-[var(--well)] p-4 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap select-all">
-            {entry.data.text}
+            {noteRevealed ? entry.data.text : "••••••••••••••••"}
           </pre>
         </div>
       )}
