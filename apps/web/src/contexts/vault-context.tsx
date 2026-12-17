@@ -12,6 +12,7 @@ import { VaultSession } from "@/lib/vault/vault-session"
 import { VaultSync } from "@/lib/vault/vault-sync"
 import { deriveKeyWithWorker } from "@/lib/vault/worker-client"
 import { hexToBytes } from "@/lib/vault/hex"
+import { unlockWithBiometricPasskey } from "@/lib/vault/biometric-unlock"
 
 export type VaultStatus = "loading" | "uninitialized" | "locked" | "unlocked"
 
@@ -39,6 +40,7 @@ export interface VaultContextType {
   autoLockMinutes: number
   refreshConfig: () => Promise<SerializedVaultConfig | null>
   unlockWithPassword: (password: string) => Promise<void>
+  unlockWithBiometrics: () => Promise<void>
   lockVault: () => void
   setSessionUnlocked: (
     vk: CryptoKey,
@@ -197,6 +199,22 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
     [config, refreshConfig]
   )
 
+  // Unlock with WebAuthn PRF biometric passkey
+  const unlockWithBiometrics = useCallback(async () => {
+    let activeConfig = config
+    if (!activeConfig) {
+      activeConfig = await refreshConfig()
+    }
+    if (!activeConfig) {
+      throw new Error("Vault is not initialized")
+    }
+    const vk = await unlockWithBiometricPasskey(activeConfig.userId)
+    vaultSessionRef.current.unlock(vk, activeConfig.autoLockMinutes)
+    setSessionVK(vk)
+    setStatus("unlocked")
+    vaultSyncRef.current?.broadcastUnlock()
+  }, [config, refreshConfig])
+
   // Direct unlock setter (e.g. after setup wizard or recovery wizard)
   const setSessionUnlocked = useCallback(
     (vk: CryptoKey, updatedConfig?: SerializedVaultConfig) => {
@@ -292,6 +310,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
         autoLockMinutes,
         refreshConfig,
         unlockWithPassword,
+        unlockWithBiometrics,
         lockVault,
         setSessionUnlocked,
         updateAutoLockMinutes,

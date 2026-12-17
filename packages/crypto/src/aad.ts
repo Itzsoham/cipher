@@ -31,7 +31,7 @@ const encoder = new TextEncoder()
 
 // ── Vault-Key wrapping AAD (sections 4 & 5) ──────────────────────────────────
 
-export type VkWrapMode = "master" | "recovery"
+export type VkWrapMode = "master" | "recovery" | "biometric"
 
 /**
  * Builds the AAD bytes for wrapping/unwrapping the Vault Key.

@@ -8,9 +8,12 @@ import { ChangePasswordModal } from "@/components/vault/change-password-modal"
 import { RegenerateRecoveryModal } from "@/components/vault/regenerate-recovery-modal"
 import { ExportModal } from "@/components/vault/export-modal"
 import { ImportModal } from "@/components/vault/import-modal"
+import { BiometricSettingsCard } from "@/components/vault/biometric-settings-card"
+import { authClient } from "@/lib/auth-client"
 
 export default function VaultSettingsPage() {
   const { status, autoLockMinutes, updateAutoLockMinutes } = useVault()
+  const { data: session } = authClient.useSession()
   const [selectedMinutes, setSelectedMinutes] = useState<number>(autoLockMinutes)
   const [isUpdatingTimeout, setIsUpdatingTimeout] = useState(false)
 
@@ -122,6 +125,20 @@ export default function VaultSettingsPage() {
               {isUpdatingTimeout ? "Saving..." : "Save Timeout Preference"}
             </button>
           )}
+        </div>
+
+        {/* Passkey / Biometric Quick-Unlock */}
+        <div className="border-b border-[var(--hair)] py-6">
+          <div className="cl-stamp">Trusted device · 48h TTL</div>
+          <h2 className="text-[15px] font-extrabold tracking-[-0.01em] uppercase">
+            Passkey / Biometric Quick-Unlock
+          </h2>
+          <p className="mt-1 mb-4 text-[13px] text-[var(--ink-2)]">
+            Unlock this vault on this device using Windows Hello, Touch ID, or
+            Face ID (WebAuthn PRF). Falls back to your Master Password after 48
+            hours or on new devices.
+          </p>
+          <BiometricSettingsCard userEmail={session?.user?.email ?? ""} />
         </div>
 
         {/* Master Password Management */}
